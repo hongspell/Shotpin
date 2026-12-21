@@ -18,22 +18,23 @@ if [ -f Local.xcconfig ]; then
   if [ -n "$VALUE" ]; then IDENTITY="$VALUE"; fi
 fi
 
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+
 if [ "$UNIVERSAL" = "--universal" ]; then
-  swift build -c "$CONFIG" --triple arm64-apple-macosx14.0
-  swift build -c "$CONFIG" --triple x86_64-apple-macosx14.0
-  ARM="$(swift build -c "$CONFIG" --triple arm64-apple-macosx14.0 --show-bin-path)"
-  X86="$(swift build -c "$CONFIG" --triple x86_64-apple-macosx14.0 --show-bin-path)"
-  BIN="$ARM"
+  # Both triples build into the same products directory, so copy each slice out before the next.
+  SLICES="build/slices"
+  mkdir -p "$SLICES"
+  for ARCH in arm64 x86_64; do
+    swift build -c "$CONFIG" --triple "$ARCH-apple-macosx14.0"
+    BIN="$(swift build -c "$CONFIG" --triple "$ARCH-apple-macosx14.0" --show-bin-path)"
+    cp "$BIN/Shotpin" "$SLICES/Shotpin-$ARCH"
+  done
+  lipo -create "$SLICES/Shotpin-arm64" "$SLICES/Shotpin-x86_64" -output "$APP/Contents/MacOS/Shotpin"
+  rm -rf "$SLICES"
 else
   swift build -c "$CONFIG"
   BIN="$(swift build -c "$CONFIG" --show-bin-path)"
-fi
-
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-if [ "$UNIVERSAL" = "--universal" ]; then
-  lipo -create "$ARM/Shotpin" "$X86/Shotpin" -output "$APP/Contents/MacOS/Shotpin"
-else
   cp "$BIN/Shotpin" "$APP/Contents/MacOS/Shotpin"
 fi
 

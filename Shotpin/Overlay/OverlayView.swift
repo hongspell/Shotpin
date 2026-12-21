@@ -249,6 +249,11 @@ final class OverlayView: NSView {
     }
 
     private func updateCursor(at point: CGPoint) {
+        // Over the toolbar or style bar the pointer is a plain arrow.
+        if subviews.contains(where: { $0 !== magnifier && !$0.isHidden && $0.frame.contains(point) }) {
+            NSCursor.arrow.set()
+            return
+        }
         guard phase == .adjusting else {
             (phase == .selecting ? NSCursor.crosshair : NSCursor.arrow).set()
             return

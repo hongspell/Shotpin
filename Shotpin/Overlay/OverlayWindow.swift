@@ -18,11 +18,8 @@ final class OverlayWindow: NSWindow {
 
         // The frozen frame is the container's layer contents (composited by the GPU);
         // the overlay view on top only draws the mask, selection and annotations.
-        let container = NSView(frame: CGRect(origin: .zero, size: snapshot.display.frame.size))
-        container.wantsLayer = true
-        container.layer?.contents = snapshot.image
-        container.layer?.contentsGravity = .resize
-        container.layer?.magnificationFilter = .nearest
+        let container = FrozenImageView(image: snapshot.image,
+                                        frame: CGRect(origin: .zero, size: snapshot.display.frame.size))
         overlayView.frame = container.bounds
         overlayView.autoresizingMask = [.width, .height]
         container.addSubview(overlayView)
@@ -32,4 +29,29 @@ final class OverlayWindow: NSWindow {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+}
+
+/// Shows a `CGImage` as its layer contents, without ever drawing it on the CPU.
+private final class FrozenImageView: NSView {
+    private let image: CGImage
+
+    init(image: CGImage, frame: CGRect) {
+        self.image = image
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.contents = image
+        layer?.contentsGravity = .resize
+        layer?.magnificationFilter = .nearest
+    }
 }
