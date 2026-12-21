@@ -28,8 +28,14 @@ extension OverlayController {
         default:
             break
         }
-        guard flags.contains(.command), phase != .selecting,
-              let key = event.charactersIgnoringModifiers?.lowercased() else { return false }
+        let key = event.charactersIgnoringModifiers?.lowercased()
+        if phase == .selecting, flags.isEmpty, key == "c" {
+            if let color = pointerView?.pointerColor {
+                delegate?.overlay(self, didRequest: .copyColor(color.hex))
+            }
+            return true
+        }
+        guard flags.contains(.command), phase != .selecting, let key else { return false }
         switch key {
         case "s": delegate?.overlay(self, didRequest: .save(chooseLocation: false))
         case "t": delegate?.overlay(self, didRequest: .pin)
@@ -53,11 +59,13 @@ extension OverlayController {
 
     /// Moves the mouse pointer by one physical pixel.
     private func nudgeCursor(dx: CGFloat, dy: CGFloat) {
-        guard let location = CGEvent(source: nil)?.location else { return }
-        let scale = keyView?.snapshot.display.scale ?? 1
-        CGWarpMouseCursorPosition(CGPoint(x: location.x + dx / scale, y: location.y + dy / scale))
+        guard let location = CGEvent(source: nil)?.location, let view = pointerView else { return }
+        let display = view.snapshot.display
+        let target = CGPoint(x: location.x + dx / display.scale, y: location.y + dy / display.scale)
+        CGWarpMouseCursorPosition(target)
         // Warping does not post a mouse-moved event and briefly decouples mouse and cursor.
         CGAssociateMouseAndMouseCursorPosition(1)
+        view.pointerMoved(to: CGPoint(x: target.x - display.cgBounds.minX, y: target.y - display.cgBounds.minY))
     }
 
     private func nudgeSelection(dx: CGFloat, dy: CGFloat, flags: NSEvent.ModifierFlags) {

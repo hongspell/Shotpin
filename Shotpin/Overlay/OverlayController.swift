@@ -6,6 +6,8 @@ enum OverlayAction: Equatable {
     case primary
     case save(chooseLocation: Bool)
     case pin
+    /// `C` while selecting: copy the HEX color under the pointer and leave.
+    case copyColor(String)
     case cancel
 }
 
@@ -34,11 +36,13 @@ final class OverlayController: OverlayViewDelegate {
     private weak var activeView: OverlayView?
     private var toolbar: ToolbarView?
 
-    init(mode: CaptureMode, snapshots: [DisplaySnapshot]) {
+    /// - Parameter selectableWindows: on-screen windows for hover highlighting, front to back.
+    init(mode: CaptureMode, snapshots: [DisplaySnapshot], selectableWindows: [WindowInfo]) {
         self.mode = mode
         windows = snapshots.map { snapshot in
             let window = OverlayWindow(snapshot: snapshot)
             window.overlayView.delegate = self
+            window.overlayView.windows = selectableWindows
             return window
         }
     }
@@ -55,6 +59,9 @@ final class OverlayController: OverlayViewDelegate {
         keyWindow?.makeKeyAndOrderFront(nil)
         keyWindow?.makeFirstResponder(keyWindow?.overlayView)
         NSCursor.crosshair.set()
+        if let view = keyWindow?.overlayView, let window = keyWindow {
+            view.pointerMoved(to: view.convert(window.mouseLocationOutsideOfEventStream, from: nil))
+        }
     }
 
     func close() {
@@ -72,7 +79,10 @@ final class OverlayController: OverlayViewDelegate {
 
     func setPhase(_ newPhase: OverlayPhase) {
         phase = newPhase
-        windows.forEach { $0.overlayView.needsDisplay = true }
+        for window in windows {
+            if newPhase != .selecting { window.overlayView.pointerLeft() }
+            window.overlayView.needsDisplay = true
+        }
         updateToolbar()
     }
 
@@ -93,6 +103,7 @@ final class OverlayController: OverlayViewDelegate {
 
     private func toolbarItems() -> [ToolbarItem] {
         [
+            ToolbarItem(id: "pin", symbol: "pin", tooltip: L("toolbar.pin")),
             ToolbarItem(id: "save", symbol: "square.and.arrow.down", tooltip: L("toolbar.save")),
             ToolbarItem(id: "copy", symbol: "checkmark", tooltip: L("toolbar.copy"),
                         tint: NSColor.systemGreen),
@@ -102,6 +113,7 @@ final class OverlayController: OverlayViewDelegate {
 
     private func handleToolbar(_ id: String, option: Bool) {
         switch id {
+        case "pin": delegate?.overlay(self, didRequest: .pin)
         case "save": delegate?.overlay(self, didRequest: .save(chooseLocation: option))
         case "copy": delegate?.overlay(self, didRequest: .primary)
         case "cancel": delegate?.overlay(self, didRequest: .cancel)
@@ -135,9 +147,10 @@ final class OverlayController: OverlayViewDelegate {
     /// The view that currently holds the selection.
     var selectionView: OverlayView? { activeView }
 
-    /// The view in the key window (where the pointer was when the flow started).
-    var keyView: OverlayView? {
-        (windows.first { $0.isKeyWindow } ?? windows.first)?.overlayView
+    /// The view on the display the pointer is on.
+    var pointerView: OverlayView? {
+        let mouse = NSEvent.mouseLocation
+        return (windows.first { $0.frame.contains(mouse) } ?? windows.first { $0.isKeyWindow })?.overlayView
     }
 
     /// Call after changing the selection outside of a mouse drag.

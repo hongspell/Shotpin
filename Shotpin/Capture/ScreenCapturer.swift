@@ -6,6 +6,8 @@ struct DisplayInfo: Sendable, Equatable {
     let displayID: CGDirectDisplayID
     /// AppKit global frame, in points.
     let frame: CGRect
+    /// CG global bounds, in points (origin at the primary display's top-left corner).
+    let cgBounds: CGRect
     let scale: CGFloat
 
     @MainActor
@@ -13,7 +15,9 @@ struct DisplayInfo: Sendable, Equatable {
         NSScreen.screens.compactMap { screen in
             let key = NSDeviceDescriptionKey("NSScreenNumber")
             guard let number = screen.deviceDescription[key] as? NSNumber else { return nil }
-            return DisplayInfo(displayID: number.uint32Value, frame: screen.frame, scale: screen.backingScaleFactor)
+            let displayID = number.uint32Value
+            return DisplayInfo(displayID: displayID, frame: screen.frame, cgBounds: CGDisplayBounds(displayID),
+                               scale: screen.backingScaleFactor)
         }
     }
 }

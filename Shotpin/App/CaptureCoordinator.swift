@@ -11,7 +11,13 @@ final class CaptureCoordinator: OverlayControllerDelegate {
 
     private let settings = Settings.shared
     private let permissionGuide = PermissionGuideController()
+    private let pins = PinManager()
     private var overlay: OverlayController?
+
+    init() {
+        pins.onCopy = { ClipboardWriter.write($0) }
+        pins.onSave = { [settings] in Self.save($0, in: settings.imageDirectory) }
+    }
 
     // MARK: State machine
 
@@ -51,8 +57,25 @@ final class CaptureCoordinator: OverlayControllerDelegate {
         }
     }
 
-    func pinClipboard() {}
-    func closeAllPins() {}
+    /// Pins the clipboard image, or its text rendered as an image. Does nothing otherwise.
+    func pinClipboard() {
+        switch ClipboardReader.read() {
+        case .image(let image):
+            pins.pinCentered(image)
+        case .text(let text):
+            let scale = NSScreen.main?.backingScaleFactor ?? 2
+            if let image = TextImageRenderer.render(text, scale: scale) {
+                pins.pinCentered(image)
+            }
+        case nil:
+            Log.app.info("Nothing on the clipboard to pin")
+        }
+    }
+
+    func closeAllPins() {
+        pins.closeAll()
+    }
+
     func openSettings() {}
     func stopRecording() {}
 
@@ -69,11 +92,12 @@ final class CaptureCoordinator: OverlayControllerDelegate {
         }
         guard send(.start(mode)) else { return }
         let displays = DisplayInfo.current()
+        let windows = WindowDetector.currentWindows()
         Task {
             do {
                 let snapshots = try await ScreenCapturer.captureAll(displays)
                 guard state == .selecting(mode), overlay == nil else { return }
-                let overlay = OverlayController(mode: mode, snapshots: snapshots)
+                let overlay = OverlayController(mode: mode, snapshots: snapshots, selectableWindows: windows)
                 overlay.delegate = self
                 self.overlay = overlay
                 overlay.show()
@@ -121,7 +145,13 @@ final class CaptureCoordinator: OverlayControllerDelegate {
                 }
             }
         case .pin:
-            break
+            guard state.mode == .screenshot else { return }
+            finishScreenshot { [pins] capture in
+                pins.pin(capture.image, at: capture.screenRect)
+            }
+        case .copyColor(let hex):
+            ClipboardWriter.write(text: hex)
+            endFlow(with: .cancel)
         }
     }
 

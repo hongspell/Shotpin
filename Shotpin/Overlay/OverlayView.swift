@@ -38,6 +38,10 @@ final class OverlayView: NSView {
         case resize(original: CGRect, handle: SelectionHandle)
     }
 
+    /// Windows that can be highlighted, front to back, in CG global points.
+    var windows: [WindowInfo] = []
+    private let magnifier: MagnifierView
+
     private var drag: Drag = .none
     private var lastChromeRect: CGRect = .zero
     static let dragThreshold: CGFloat = 3
@@ -46,8 +50,10 @@ final class OverlayView: NSView {
         self.snapshot = snapshot
         let bounds = CGRect(origin: .zero, size: snapshot.display.frame.size)
         selection = SelectionModel(bounds: bounds, scale: snapshot.display.scale)
+        magnifier = MagnifierView(image: snapshot.image)
         super.init(frame: bounds)
-        hoverRect = bounds
+        magnifier.isHidden = true
+        addSubview(magnifier)
     }
 
     @available(*, unavailable)
@@ -97,18 +103,59 @@ final class OverlayView: NSView {
         return rect.insetBy(dx: -16, dy: -16).union(sizeLabelFrame(for: rect).insetBy(dx: -2, dy: -2))
     }
 
+    // MARK: Pointer tracking (hover highlight and magnifier)
+
+    /// The color under the pointer while selecting.
+    var pointerColor: PixelColor? {
+        magnifier.isHidden ? nil : magnifier.color
+    }
+
+    /// Updates the hover highlight and the magnifier for a pointer at `point` (view coordinates).
+    func pointerMoved(to point: CGPoint) {
+        guard phase == .selecting, bounds.contains(point) else {
+            pointerLeft()
+            return
+        }
+        let display = snapshot.display
+        if case .none = drag {
+            let global = ScreenGeometry.toCGGlobal(point, displayBounds: display.cgBounds)
+            let hit = WindowDetector.hitTest(global, windows: windows, displayBounds: display.cgBounds)
+            hoverRect = hit.offsetBy(dx: -display.cgBounds.minX, dy: -display.cgBounds.minY)
+        }
+        let pixelX = min(max(Int(point.x * display.scale), 0), snapshot.image.width - 1)
+        let pixelY = min(max(Int(point.y * display.scale), 0), snapshot.image.height - 1)
+        magnifier.show(pixelX: pixelX, pixelY: pixelY)
+        magnifier.setFrameOrigin(MagnifierLayout.origin(cursor: point, size: MagnifierView.viewSize, bounds: bounds))
+        magnifier.isHidden = false
+    }
+
+    /// The pointer went to another display, or the selecting phase ended.
+    func pointerLeft() {
+        magnifier.isHidden = true
+        if case .none = drag {
+            hoverRect = nil
+        }
+    }
+
     // MARK: Mouse
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: .zero,
-                                       options: [.mouseMoved, .activeAlways, .inVisibleRect, .cursorUpdate],
-                                       owner: self))
+        addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect, .cursorUpdate],
+            owner: self))
     }
 
     override func mouseMoved(with event: NSEvent) {
-        updateCursor(at: convert(event.locationInWindow, from: nil))
+        let point = convert(event.locationInWindow, from: nil)
+        updateCursor(at: point)
+        pointerMoved(to: point)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        pointerLeft()
     }
 
     override func cursorUpdate(with event: NSEvent) {
@@ -121,6 +168,7 @@ final class OverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         switch phase {
         case .selecting:
+            pointerMoved(to: point)
             drag = .pending(start: point)
         case .adjusting:
             switch selection.hitTest(point) {
@@ -145,6 +193,9 @@ final class OverlayView: NSView {
     override func mouseDragged(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let square = event.modifierFlags.contains(.shift)
+        if phase == .selecting {
+            pointerMoved(to: point)
+        }
         switch drag {
         case .none:
             return
