@@ -1,0 +1,164 @@
+import AppKit
+
+/// The only owner of the app's capture state. Overlay, Record, Pin and Output never talk to
+/// each other; they report here and are driven from here.
+@MainActor
+final class CaptureCoordinator: OverlayControllerDelegate {
+    private(set) var state: CaptureState = .idle {
+        didSet { if state != oldValue { onStateChange?(state) } }
+    }
+    var onStateChange: ((CaptureState) -> Void)?
+
+    private let settings = Settings.shared
+    private let permissionGuide = PermissionGuideController()
+    private var overlay: OverlayController?
+
+    // MARK: State machine
+
+    /// Every state change goes through here. Illegal transitions are logged and ignored.
+    @discardableResult
+    private func send(_ event: CaptureEvent) -> Bool {
+        guard let next = CaptureStateMachine.next(from: state, on: event) else {
+            Log.app.info("Ignored \(String(describing: event), privacy: .public) in \(String(describing: self.state), privacy: .public)")
+            return false
+        }
+        state = next
+        return true
+    }
+
+    // MARK: Entry points (hotkeys, menu)
+
+    func perform(_ action: HotkeyAction) {
+        switch action {
+        case .screenshot: start(.screenshot)
+        case .recordGIF: start(.gif)
+        case .recordVideo: start(.video)
+        case .pinClipboard: pinClipboard()
+        }
+    }
+
+    func showPermissionGuide() {
+        permissionGuide.show()
+    }
+
+    func openSaveFolder() {
+        let directory = settings.imageDirectory
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(directory)
+        } catch {
+            Log.output.error("Cannot open \(directory.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    func pinClipboard() {}
+    func closeAllPins() {}
+    func openSettings() {}
+    func stopRecording() {}
+
+    // MARK: Capture flow
+
+    private func start(_ mode: CaptureMode) {
+        if case .recording(let current) = state {
+            if current == mode { stopRecording() }
+            return
+        }
+        guard PermissionManager.hasScreenAccess else {
+            if state == .idle { permissionGuide.show() }
+            return
+        }
+        guard send(.start(mode)) else { return }
+        let displays = DisplayInfo.current()
+        Task {
+            do {
+                let snapshots = try await ScreenCapturer.captureAll(displays)
+                guard state == .selecting(mode), overlay == nil else { return }
+                let overlay = OverlayController(mode: mode, snapshots: snapshots)
+                overlay.delegate = self
+                self.overlay = overlay
+                overlay.show()
+            } catch {
+                Log.capture.error("Freezing the screen failed: \(error.localizedDescription, privacy: .public)")
+                endFlow(with: .cancel)
+            }
+        }
+    }
+
+    /// Closes the overlay (releasing the frozen frames) and applies `event`.
+    private func endFlow(with event: CaptureEvent) {
+        overlay?.close()
+        overlay = nil
+        send(event)
+    }
+
+    // MARK: OverlayControllerDelegate
+
+    func overlayDidMakeSelection(_ overlay: OverlayController) {
+        if send(.selectionMade) {
+            overlay.setPhase(.adjusting)
+        }
+    }
+
+    func overlay(_ overlay: OverlayController, didRequest action: OverlayAction) {
+        switch action {
+        case .cancel:
+            endFlow(with: .cancel)
+        case .primary:
+            guard state.mode == .screenshot else { return }
+            finishScreenshot { [settings] capture in
+                ClipboardWriter.write(capture.image)
+                if settings.autoSaveAfterCapture {
+                    Self.save(capture.image, in: settings.imageDirectory)
+                }
+            }
+        case .save(let chooseLocation):
+            guard state.mode == .screenshot else { return }
+            finishScreenshot { [settings] capture in
+                if chooseLocation {
+                    Self.saveWithPanel(capture.image, directory: settings.imageDirectory)
+                } else {
+                    Self.save(capture.image, in: settings.imageDirectory)
+                }
+            }
+        case .pin:
+            break
+        }
+    }
+
+    /// Crops the selection, leaves the overlay, then hands the image to `output`.
+    private func finishScreenshot(_ output: (OverlayCapture) -> Void) {
+        guard state == .adjusting(.screenshot) || state == .annotating,
+              let capture = overlay?.capture() else { return }
+        endFlow(with: .finish)
+        output(capture)
+    }
+
+    // MARK: Saving
+
+    private static func save(_ image: CapturedImage, in directory: URL) {
+        Task.detached(priority: .userInitiated) {
+            do {
+                let url = try FileSaver.savePNG(image, in: directory)
+                Log.output.info("Saved \(url.path, privacy: .public)")
+            } catch {
+                Log.output.error("Saving failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private static func saveWithPanel(_ image: CapturedImage, directory: URL) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.directoryURL = directory
+        panel.nameFieldStringValue = FileSaver.fileName(for: .png)
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task.detached(priority: .userInitiated) {
+            do {
+                try FileSaver.savePNG(image, to: url)
+            } catch {
+                Log.output.error("Saving failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+}

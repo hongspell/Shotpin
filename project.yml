@@ -1,0 +1,70 @@
+name: Shotpin
+options:
+  bundleIdPrefix: io.github.hongspell
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    # Pinned to the last release that builds without Xcode-only SwiftUI macro plugins,
+    # so the SwiftPM (Command Line Tools) build and the Xcode build use the same code.
+    exactVersion: 1.15.0
+targets:
+  Shotpin:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Shotpin
+        excludes:
+          - Resources/Info.plist
+          - Resources/Shotpin.entitlements
+    dependencies:
+      - package: KeyboardShortcuts
+    info:
+      path: Shotpin/Resources/Info.plist
+    entitlements:
+      path: Shotpin/Resources/Shotpin.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.hongspell.shotpin
+        PRODUCT_NAME: Shotpin
+        INFOPLIST_FILE: Shotpin/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Shotpin/Resources/Shotpin.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ONLY_ACTIVE_ARCH: NO
+        ARCHS: "arm64 x86_64"
+  ShotpinTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: ShotpinTests
+    dependencies:
+      - target: Shotpin
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Shotpin.app/Contents/MacOS/Shotpin
+schemes:
+  Shotpin:
+    build:
+      targets:
+        Shotpin: all
+        ShotpinTests: [test]
+    test:
+      targets:
+        - ShotpinTests

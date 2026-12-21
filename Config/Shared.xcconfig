@@ -1,0 +1,7 @@
+// Shared build settings. Machine-specific signing lives in Local.xcconfig (not checked in).
+// Example Local.xcconfig:
+//   CODE_SIGN_IDENTITY = Shotpin Dev
+//   DEVELOPMENT_TEAM =
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+#include? "../Local.xcconfig"

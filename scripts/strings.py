@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Source of truth for user-visible strings. Regenerates Localizable.xcstrings.
+
+Edit STRINGS below (key -> (English, Simplified Chinese)), then run:
+    python3 scripts/strings.py
+"""
+import json
+import os
+
+STRINGS = {
+    "menu.screenshot": ("Screenshot", "截图"),
+    "menu.pin": ("Pin Clipboard", "贴图"),
+    "menu.recordGIF": ("Record GIF", "录制 GIF"),
+    "menu.recordVideo": ("Record Video", "录制视频"),
+    "menu.stopRecording": ("Stop Recording", "停止录制"),
+    "menu.openSaveFolder": ("Open Save Folder", "打开保存目录"),
+    "menu.closeAllPins": ("Close All Pins", "关闭全部贴图"),
+    "menu.settings": ("Settings…", "设置…"),
+    "menu.quit": ("Quit Shotpin", "退出 Shotpin"),
+    "permission.windowTitle": ("Shotpin", "Shotpin"),
+    "permission.title": ("Shotpin needs Screen Recording access", "Shotpin 需要「屏幕录制」权限"),
+    "permission.body": (
+        "Shotpin captures your screen to take screenshots and record GIFs and videos. "
+        "Everything stays on this Mac; Shotpin never connects to the network.",
+        "Shotpin 需要读取屏幕内容才能截图、录制 GIF 和视频。所有内容只保存在本机，Shotpin 不会联网。"),
+    "permission.relaunchHint": (
+        "1. Click “Open System Settings” and turn on Shotpin under Screen & System Audio Recording.\n"
+        "2. Come back and click “Relaunch” — the permission only takes effect after a restart.",
+        "1. 点击「打开系统设置」，在「录屏与系统录音」中打开 Shotpin。\n"
+        "2. 回到这里点击「重新启动」——权限在重启 Shotpin 后才会生效。"),
+    "permission.hotkeyNote": (
+        "Tip: the default hotkeys are F1 (screenshot) and F3 (pin). Macs use the F keys as media keys "
+        "by default, so press Fn+F1, or pick other shortcuts in Settings › Shortcuts.",
+        "提示：默认热键为 F1（截图）和 F3（贴图）。Mac 默认把 F 键用作媒体键，需要按 Fn+F1，"
+        "或者在「设置 › 快捷键」中改成其他组合键。"),
+    "permission.openSettings": ("Open System Settings", "打开系统设置"),
+    "permission.relaunch": ("Relaunch", "重新启动"),
+    "toolbar.save": ("Save (⌘S, ⌥-click to choose a location)", "保存（⌘S，按住 ⌥ 点击可选择位置）"),
+    "toolbar.copy": ("Copy and finish (Enter)", "复制并完成（Enter）"),
+    "toolbar.cancel": ("Cancel (Esc)", "取消（Esc）"),
+}
+
+
+def main():
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    catalog = {"sourceLanguage": "en", "strings": {}, "version": "1.0"}
+    for key in sorted(STRINGS):
+        english, chinese = STRINGS[key]
+        catalog["strings"][key] = {
+            "extractionState": "manual",
+            "localizations": {
+                "en": {"stringUnit": {"state": "translated", "value": english}},
+                "zh-Hans": {"stringUnit": {"state": "translated", "value": chinese}},
+            },
+        }
+    path = os.path.join(root, "Shotpin", "Resources", "Localizable.xcstrings")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(catalog, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        handle.write("\n")
+
+
+if __name__ == "__main__":
+    main()
