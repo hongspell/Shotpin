@@ -5,6 +5,8 @@ interaction: one hotkey in, everything doable from the keyboard.
 
 [简体中文](README.zh-CN.md)
 
+![Annotating a selection](docs/images/annotate.png)
+
 - **Screenshot** — the screen freezes, hover to pick a window or drag a region, annotate, then
   copy, save or pin.
 - **Pin** — keep a screenshot or the clipboard image/text floating above every window and Space.
@@ -14,6 +16,19 @@ interaction: one hotkey in, everything doable from the keyboard.
   access at all.
 
 Requires macOS 14 or later. Apple Silicon and Intel.
+
+## Screenshots
+
+| Hover to pick a window, with a pixel magnifier | Pick a region to record |
+| --- | --- |
+| ![Window highlight and magnifier](docs/images/select.png) | ![Recording toolbar](docs/images/record.png) |
+
+The copied or saved result of the annotated selection above:
+
+<img src="docs/images/result.png" width="480" alt="Annotated screenshot output">
+
+These images are rendered from the app's own overlay views over a synthetic desktop, so they
+contain nobody's real screen. Regenerate them with `SHOTPIN_DEMO_DIR=docs/images scripts/test.sh`.
 
 ## Install
 

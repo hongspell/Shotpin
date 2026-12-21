@@ -4,12 +4,27 @@
 
 [English](README.md)
 
+![标注选区](docs/images/annotate.png)
+
 - **截图**：冻结屏幕，悬停自动识别窗口或拖拽框选，标注后复制、保存或贴图。
 - **贴图**：把截图或剪贴板里的图片 / 文字钉在所有窗口和 Space 的最上层。
 - **录制**：对选定区域录制 mp4（H.264，可选系统声音和麦克风）或 GIF。
 - **轻**：菜单栏应用，没有 Dock 图标，空闲内存约 10 MB，不发起任何网络请求。
 
 需要 macOS 14 或更高版本，支持 Apple Silicon 和 Intel。
+
+## 截图演示
+
+| 悬停识别窗口，带像素放大镜 | 框选录制区域 |
+| --- | --- |
+| ![窗口高亮与放大镜](docs/images/select.png) | ![录制工具栏](docs/images/record.png) |
+
+上面那次标注复制 / 保存出来的结果：
+
+<img src="docs/images/result.png" width="480" alt="带标注的截图输出">
+
+这些图片由应用自身的 Overlay 视图在一张合成桌面上渲染得到，不包含任何人的真实屏幕。
+重新生成：`SHOTPIN_DEMO_DIR=docs/images scripts/test.sh`。
 
 ## 安装
 
