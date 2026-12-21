@@ -126,7 +126,13 @@ final class CaptureCoordinator: OverlayControllerDelegate {
     func overlay(_ overlay: OverlayController, didRequest action: OverlayAction) {
         switch action {
         case .cancel:
+            // Esc first drops the annotation selection, then leaves.
+            if state == .annotating, overlay.deselectAnnotation() { return }
             endFlow(with: .cancel)
+        case .selectTool(let tool):
+            if state == .annotating || send(.beginAnnotating) {
+                overlay.beginAnnotating(with: tool)
+            }
         case .primary:
             guard state.mode == .screenshot else { return }
             finishScreenshot { [settings] capture in

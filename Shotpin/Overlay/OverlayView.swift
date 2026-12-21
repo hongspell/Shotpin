@@ -41,6 +41,9 @@ final class OverlayView: NSView {
     /// Windows that can be highlighted, front to back, in CG global points.
     var windows: [WindowInfo] = []
     private let magnifier: MagnifierView
+    /// Set by the controller when annotating starts on this display.
+    var annotator: AnnotationController?
+    var textEditor: TextEditorView?
 
     private var drag: Drag = .none
     private var lastChromeRect: CGRect = .zero
@@ -66,7 +69,7 @@ final class OverlayView: NSView {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    private var phase: OverlayPhase { delegate?.phase ?? .selecting }
+    var phase: OverlayPhase { delegate?.phase ?? .selecting }
 
     /// The un-dimmed rectangle: the selection, or the hover highlight while selecting.
     var clearRect: CGRect? {
@@ -184,9 +187,7 @@ final class OverlayView: NSView {
                 drag = .pending(start: point)
             }
         case .annotating:
-            if event.clickCount == 2, selection.hitTest(point) == .inside {
-                delegate?.overlayViewDidDoubleClickSelection(self)
-            }
+            annotatingMouseDown(with: event, at: point)
         }
     }
 
@@ -195,6 +196,9 @@ final class OverlayView: NSView {
         let square = event.modifierFlags.contains(.shift)
         if phase == .selecting {
             pointerMoved(to: point)
+        } else if phase == .annotating {
+            annotator?.mouseDragged(to: point, constrained: square)
+            return
         }
         switch drag {
         case .none:
@@ -215,6 +219,10 @@ final class OverlayView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if phase == .annotating {
+            annotator?.mouseUp()
+            return
+        }
         let finished = drag
         drag = .none
         switch finished {
@@ -269,6 +277,8 @@ final class OverlayView: NSView {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // While typing, ⌘-keys belong to the text field (⌘Enter, ⌘Z, ⌘V…).
+        if isEditingText { return super.performKeyEquivalent(with: event) }
         guard window?.isKeyWindow == true else { return false }
         return delegate?.overlayView(self, handleKey: event) ?? false
     }

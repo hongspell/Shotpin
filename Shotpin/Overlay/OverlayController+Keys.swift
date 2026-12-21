@@ -10,6 +10,8 @@ extension OverlayController {
         static let right: UInt16 = 124
         static let down: UInt16 = 125
         static let up: UInt16 = 126
+        static let delete: UInt16 = 51
+        static let forwardDelete: UInt16 = 117
     }
 
     func handleKey(_ event: NSEvent) -> Bool {
@@ -20,6 +22,9 @@ extension OverlayController {
             return true
         case KeyCode.returnKey, KeyCode.keypadEnter:
             if phase != .selecting { delegate?.overlay(self, didRequest: .primary) }
+            return true
+        case KeyCode.delete, KeyCode.forwardDelete:
+            if phase == .annotating { annotator.deleteSelected() }
             return true
         case KeyCode.left: return handleArrow(dx: -1, dy: 0, flags: flags)
         case KeyCode.right: return handleArrow(dx: 1, dy: 0, flags: flags)
@@ -40,6 +45,8 @@ extension OverlayController {
         case "s": delegate?.overlay(self, didRequest: .save(chooseLocation: false))
         case "t": delegate?.overlay(self, didRequest: .pin)
         case "c": delegate?.overlay(self, didRequest: .primary)
+        case "z":
+            if flags.contains(.shift) { annotator.redo() } else { annotator.undo() }
         default: return false
         }
         return true

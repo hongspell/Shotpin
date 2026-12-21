@@ -17,6 +17,7 @@ extension OverlayView {
 
         guard let rect = clearRect else { return }
         context.clear(rect)
+        drawAnnotations(in: context, clippedTo: rect)
 
         context.setStrokeColor(Self.accentColor)
         if selection.rect == nil {

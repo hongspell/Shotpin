@@ -6,6 +6,8 @@ enum OverlayAction: Equatable {
     case primary
     case save(chooseLocation: Bool)
     case pin
+    /// An annotation tool was picked in the toolbar.
+    case selectTool(AnnotationTool)
     /// `C` while selecting: copy the HEX color under the pointer and leave.
     case copyColor(String)
     case cancel
@@ -24,8 +26,8 @@ struct OverlayCapture {
     let screenRect: CGRect
 }
 
-/// Owns the overlay windows of one capture flow (one per display) and the toolbar.
-/// Lives exactly as long as the flow; dropping it releases the frozen frames.
+/// Owns the overlay windows of one capture flow (one per display), the toolbar and the
+/// annotation state. Lives exactly as long as the flow; dropping it releases the frozen frames.
 @MainActor
 final class OverlayController: OverlayViewDelegate {
     weak var delegate: OverlayControllerDelegate?
@@ -34,7 +36,9 @@ final class OverlayController: OverlayViewDelegate {
 
     private var windows: [OverlayWindow] = []
     private weak var activeView: OverlayView?
-    private var toolbar: ToolbarView?
+    let annotator = AnnotationController()
+    var toolbar: ToolbarView?
+    var styleBar: StyleBarView?
 
     /// - Parameter selectableWindows: on-screen windows for hover highlighting, front to back.
     init(mode: CaptureMode, snapshots: [DisplaySnapshot], selectableWindows: [WindowInfo]) {
@@ -44,6 +48,10 @@ final class OverlayController: OverlayViewDelegate {
             window.overlayView.delegate = self
             window.overlayView.windows = selectableWindows
             return window
+        }
+        annotator.onChange = { [weak self] in
+            self?.activeView?.refreshAnnotations()
+            self?.refreshToolbarState()
         }
     }
 
@@ -66,9 +74,13 @@ final class OverlayController: OverlayViewDelegate {
 
     func close() {
         toolbar?.removeFromSuperview()
+        styleBar?.removeFromSuperview()
         toolbar = nil
+        styleBar = nil
+        annotator.onChange = nil
         for window in windows {
             window.overlayView.delegate = nil
+            window.overlayView.annotator = nil
             window.orderOut(nil)
             window.contentView = nil
             window.close()
@@ -83,15 +95,43 @@ final class OverlayController: OverlayViewDelegate {
             if newPhase != .selecting { window.overlayView.pointerLeft() }
             window.overlayView.needsDisplay = true
         }
-        updateToolbar()
+        layoutToolbar()
     }
 
-    /// Crops the current selection out of the frozen frame.
+    /// Enters (or stays in) the annotating phase with `tool` active.
+    func beginAnnotating(with tool: AnnotationTool) {
+        guard let view = activeView, let rect = view.selection.rect else { return }
+        view.commitTextEditor()
+        view.annotator = annotator
+        annotator.canvas = rect
+        annotator.selectTool(tool)
+        if phase != .annotating {
+            setPhase(.annotating)
+        } else {
+            layoutToolbar()
+        }
+    }
+
+    /// Esc while annotating: drops the annotation selection, if any.
+    func deselectAnnotation() -> Bool {
+        annotator.deselect()
+    }
+
+    /// Crops the current selection (with annotations) out of the frozen frame.
     func capture() -> OverlayCapture? {
         guard let view = activeView, let rect = view.selection.rect else { return nil }
+        view.commitTextEditor()
         let display = view.snapshot.display
         let pixelRect = ScreenGeometry.pixelRect(rect, scale: display.scale)
-        guard let image = ImageCropper.crop(view.snapshot.image, pixelRect: pixelRect, scale: display.scale) else {
+        let annotations = annotator.annotations
+        let mosaic = MosaicSource(image: view.snapshot.image, scale: display.scale)
+        let overlay: ((CGContext) -> Void)? = annotations.isEmpty ? nil : { context in
+            // Annotations are in display coordinates; the crop starts at the selection origin.
+            context.translateBy(x: -pixelRect.minX / display.scale, y: -pixelRect.minY / display.scale)
+            AnnotationRenderer.draw(annotations, in: context, mosaic: mosaic)
+        }
+        guard let image = ImageCropper.crop(view.snapshot.image, pixelRect: pixelRect, scale: display.scale,
+                                            overlay: overlay) else {
             Log.overlay.error("Cropping the selection failed")
             return nil
         }
@@ -99,50 +139,7 @@ final class OverlayController: OverlayViewDelegate {
                               screenRect: ScreenGeometry.toAppKitGlobal(rect, displayFrame: display.frame))
     }
 
-    // MARK: Toolbar
-
-    private func toolbarItems() -> [ToolbarItem] {
-        [
-            ToolbarItem(id: "pin", symbol: "pin", tooltip: L("toolbar.pin")),
-            ToolbarItem(id: "save", symbol: "square.and.arrow.down", tooltip: L("toolbar.save")),
-            ToolbarItem(id: "copy", symbol: "checkmark", tooltip: L("toolbar.copy"),
-                        tint: NSColor.systemGreen),
-            ToolbarItem(id: "cancel", symbol: "xmark", tooltip: L("toolbar.cancel")),
-        ]
-    }
-
-    private func handleToolbar(_ id: String, option: Bool) {
-        switch id {
-        case "pin": delegate?.overlay(self, didRequest: .pin)
-        case "save": delegate?.overlay(self, didRequest: .save(chooseLocation: option))
-        case "copy": delegate?.overlay(self, didRequest: .primary)
-        case "cancel": delegate?.overlay(self, didRequest: .cancel)
-        default: break
-        }
-    }
-
-    private func updateToolbar() {
-        guard phase != .selecting, let view = activeView, let rect = view.selection.rect,
-              !view.isDraggingSelection else {
-            toolbar?.isHidden = true
-            return
-        }
-        let bar: ToolbarView
-        if let toolbar {
-            bar = toolbar
-        } else {
-            bar = ToolbarView(items: toolbarItems())
-            bar.onSelect = { [weak self] id, option in self?.handleToolbar(id, option: option) }
-            toolbar = bar
-        }
-        if bar.superview !== view {
-            bar.removeFromSuperview()
-            view.addSubview(bar)
-        }
-        bar.setFrameOrigin(SelectionLayout.toolbarOrigin(selection: rect, toolbarSize: bar.frame.size,
-                                                         bounds: view.bounds))
-        bar.isHidden = false
-    }
+    // MARK: Views
 
     /// The view that currently holds the selection.
     var selectionView: OverlayView? { activeView }
@@ -155,7 +152,7 @@ final class OverlayController: OverlayViewDelegate {
 
     /// Call after changing the selection outside of a mouse drag.
     func selectionDidSettle() {
-        updateToolbar()
+        layoutToolbar()
     }
 
     // MARK: OverlayViewDelegate
@@ -171,7 +168,7 @@ final class OverlayController: OverlayViewDelegate {
     }
 
     func overlayView(_ view: OverlayView, selectionChanged isDragging: Bool) {
-        updateToolbar()
+        layoutToolbar()
     }
 
     func overlayViewDidMakeSelection(_ view: OverlayView) {
