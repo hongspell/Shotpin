@@ -84,6 +84,13 @@ scripts/build-app.sh          # builds and signs build/Shotpin.app
 scripts/test.sh               # runs the unit tests
 ```
 
+Debug builds also have a smoke test for the parts that need Screen Recording permission
+(freeze, crop, a 3-second recording, GIF transcoding); it writes its results to a folder and quits:
+
+```bash
+open -n build/Shotpin.app --args --self-test /tmp/shotpin-selftest
+```
+
 ### Signing
 
 macOS ties the Screen Recording permission to the code signature, and an ad-hoc signature

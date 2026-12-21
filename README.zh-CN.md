@@ -75,6 +75,12 @@ scripts/build-app.sh          # 构建并签名 build/Shotpin.app
 scripts/test.sh               # 运行单元测试
 ```
 
+Debug 构建还带一个自检入口，覆盖需要屏幕录制权限的部分（冻结、裁剪、3 秒录制、GIF 转码），结果写入指定目录后自动退出：
+
+```bash
+open -n build/Shotpin.app --args --self-test /tmp/shotpin-selftest
+```
+
 ### 签名
 
 macOS 的屏幕录制授权绑定代码签名，而 ad-hoc 签名每次编译都会变，每次都要重新授权。开发时请使用固定的签名身份
