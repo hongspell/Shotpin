@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.coordinator.perform(action)
         }
 
+        Log.app.info("Launched; screen recording access: \(PermissionManager.hasScreenAccess)")
         if PermissionManager.hasScreenAccess {
             // The first shareable-content query is slow; pay for it now, not on the first hotkey.
             Task.detached(priority: .utility) { await ScreenCapturer.prewarm() }

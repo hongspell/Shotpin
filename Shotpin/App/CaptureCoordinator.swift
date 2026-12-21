@@ -11,6 +11,7 @@ final class CaptureCoordinator: OverlayControllerDelegate {
 
     let settings = Settings.shared
     private let permissionGuide = PermissionGuideController()
+    private let settingsWindow = SettingsWindowController()
     private let pins = PinManager()
     private var overlay: OverlayController?
 
@@ -82,7 +83,9 @@ final class CaptureCoordinator: OverlayControllerDelegate {
         pins.closeAll()
     }
 
-    func openSettings() {}
+    func openSettings() {
+        settingsWindow.show()
+    }
 
     // MARK: Capture flow
 

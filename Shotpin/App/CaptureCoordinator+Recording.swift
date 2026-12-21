@@ -144,8 +144,29 @@ extension CaptureCoordinator {
 }
 
 extension CaptureCoordinator {
-    /// Placeholder until the GIF encoder lands: keeps the temporary movie as the result.
+    /// Transcodes the temporary movie into a GIF, shows progress, then saves, copies and notifies.
     func deliverGIF(from movie: URL) async {
-        Notifier.shared.notifySaved(movie, title: L("record.saved.video"))
+        defer { try? FileManager.default.removeItem(at: movie) }
+        let options = GifEncoder.Options(fps: settings.gifFPS, maxWidth: settings.gifMaxWidth)
+        do {
+            let destination = try FileSaver.destination(for: .gif, in: settings.recordingDirectory)
+            let (progress, task) = GifEncoder.encode(movie: movie, to: destination, options: options)
+            let window = GifProgressWindow()
+            window.onCancel = { task.cancel() }
+            window.show()
+            defer { window.close() }
+            for await value in progress {
+                window.progress = value
+            }
+            try await task.value
+            ClipboardWriter.write(fileURL: destination)
+            Log.record.info("Saved \(destination.path, privacy: .public)")
+            Notifier.shared.notifySaved(destination, title: L("record.saved.gif"))
+        } catch is CancellationError {
+            Log.record.info("GIF transcoding cancelled")
+        } catch {
+            Log.record.error("GIF transcoding failed: \(error.localizedDescription, privacy: .public)")
+            Notifier.shared.notifyFailure(title: L("record.failed.title"), message: error.localizedDescription)
+        }
     }
 }

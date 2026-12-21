@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Test
+        run: |
+          xcodebuild -project Shotpin.xcodeproj -scheme Shotpin \
+            -destination 'platform=macOS' test
+      - name: Build universal release
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          xcodebuild -project Shotpin.xcodeproj -scheme Shotpin -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build
+      - name: Create dmg
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          STAGING="build/dmg"
+          mkdir -p "$STAGING"
+          cp -R build/DerivedData/Build/Products/Release/Shotpin.app "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+          lipo -archs "$STAGING/Shotpin.app/Contents/MacOS/Shotpin"
+          hdiutil create -volname Shotpin -srcfolder "$STAGING" -ov -format UDZO "Shotpin-$VERSION.dmg"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "Shotpin-$VERSION.dmg" \
+            --title "Shotpin $VERSION" --generate-notes

@@ -1,0 +1,98 @@
+# Shotpin
+
+一个轻量的 macOS 截图 / 录 GIF / 录视频工具，交互对标 Snipaste：一个热键进入，键盘可以完成全部操作。
+
+[English](README.md)
+
+- **截图**：冻结屏幕，悬停自动识别窗口或拖拽框选，标注后复制、保存或贴图。
+- **贴图**：把截图或剪贴板里的图片 / 文字钉在所有窗口和 Space 的最上层。
+- **录制**：对选定区域录制 mp4（H.264，可选系统声音和麦克风）或 GIF。
+- **轻**：菜单栏应用，没有 Dock 图标，空闲内存约 10 MB，不发起任何网络请求。
+
+需要 macOS 14 或更高版本，支持 Apple Silicon 和 Intel。
+
+## 安装
+
+从 [Releases](https://github.com/hongspell/Shotpin/releases) 下载 `Shotpin-x.y.z.dmg`，把 Shotpin 拖进「应用程序」。
+
+发布包目前没有做公证，首次打开需要多一步：在「应用程序」里右键点击 Shotpin 选择 **打开**，或者执行
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Shotpin.app
+```
+
+首次启动时 Shotpin 会申请 **屏幕录制** 权限（系统设置 › 隐私与安全性 › 录屏与系统录音）。授权后在 Shotpin 的引导窗口里点击 **重新启动**。
+
+## 快捷键
+
+全局热键（可在「设置 › 快捷键」中修改或清空）：
+
+| 默认键 | 功能 |
+|---|---|
+| `F1` | 截图 |
+| `F3` | 贴图（剪贴板图片或文字） |
+| `⌥⇧G` | 录 GIF（录制中再按一次停止） |
+| `⌥⇧V` | 录视频（录制中再按一次停止） |
+
+Mac 默认把 F 键用作媒体键，需要按 `Fn+F1`，或者改成其他组合键。
+
+Overlay 内按键：
+
+| 键 | 功能 |
+|---|---|
+| `Esc` | 取消 / 退一步 |
+| `Enter`、`⌘C`、双击选区 | 截图：复制并退出；录制：开始录制 |
+| `⌘S` | 保存到默认目录（按住 ⌥ 点击保存按钮可选择位置） |
+| `⌘T` | 贴图 |
+| `⌘Z` / `⌘⇧Z` | 撤销 / 重做标注 |
+| `← ↑ → ↓` | 选区前：光标移动 1px；调整时：选区移动 1px |
+| `⇧` + 方向键 | 选区对应方向的边向外扩 1px |
+| `⌥` + 方向键 | 选区对应方向的边向内缩 1px |
+| `C` | 复制光标处色值（HEX）并退出 |
+| 拖拽时按住 `⇧` | 框选锁定正方形；箭头锁定 45° |
+| `Delete` | 删除选中的标注 |
+
+贴图：拖动移动，滚轮缩放（10%–500%），`⌘` + 滚轮调透明度，双击或 `Esc` 关闭，右键有更多操作。
+
+输出保存在 `~/Pictures/Shotpin`（截图）和 `~/Movies/Shotpin`（录制），文件名为
+`Shotpin_yyyy-MM-dd_HH.mm.ss.png / .mp4 / .gif`。
+
+## 从源码构建
+
+工程由 `project.yml` 定义（[XcodeGen](https://github.com/yonaskolb/XcodeGen)）。
+
+```bash
+brew install xcodegen
+xcodegen generate
+xcodebuild -project Shotpin.xcodeproj -scheme Shotpin -configuration Debug build
+xcodebuild -project Shotpin.xcodeproj -scheme Shotpin test
+```
+
+没有 Xcode 时，只装 Command Line Tools 也可以：
+
+```bash
+scripts/build-app.sh          # 构建并签名 build/Shotpin.app
+scripts/test.sh               # 运行单元测试
+```
+
+### 签名
+
+macOS 的屏幕录制授权绑定代码签名，而 ad-hoc 签名每次编译都会变，每次都要重新授权。开发时请使用固定的签名身份
+（Apple Development 证书或自建的自签名代码签名证书），写在不入库的 `Local.xcconfig` 里：
+
+```
+CODE_SIGN_IDENTITY = Shotpin Dev
+```
+
+Xcode 工程和 `scripts/build-app.sh` 都会读取这个文件。
+
+### 说明
+
+- 唯一的第三方依赖是 [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts)（MIT），
+  固定在 1.15.0——这是最后一个不依赖 Xcode 的 SwiftUI 宏插件就能编译的版本，这样两条构建路径用的是同一份代码。
+- 用户可见文案集中在 `scripts/strings.py`，修改后执行 `python3 scripts/strings.py` 重新生成 `Localizable.xcstrings`。
+- 设计文档见 [docs/DESIGN.md](docs/DESIGN.md)。
+
+## 许可证
+
+[MIT](LICENSE)
