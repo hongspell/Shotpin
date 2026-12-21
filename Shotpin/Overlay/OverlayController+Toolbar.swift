@@ -29,6 +29,28 @@ extension OverlayController {
         return items
     }
 
+    private func recordingItems() -> [ToolbarItem] {
+        var items: [ToolbarItem] = []
+        if mode == .video {
+            items += [
+                ToolbarItem(id: "systemAudio", symbol: "speaker.wave.2", tooltip: L("record.systemAudio"),
+                            isOn: recordingOptions.systemAudio),
+                ToolbarItem(id: "microphone", symbol: "mic",
+                            tooltip: L(recordingOptions.microphoneAvailable
+                                ? "record.microphone" : "record.microphoneUnavailable"),
+                            isOn: recordingOptions.microphone, isEnabled: recordingOptions.microphoneAvailable),
+            ]
+        }
+        items += [
+            ToolbarItem(id: "fps", kind: .label, title: "\(recordingOptions.fps) fps"),
+            .separator(),
+            ToolbarItem(id: "start", symbol: "record.circle", title: L("record.start"),
+                        tooltip: L("record.startTooltip"), tint: .systemRed),
+            ToolbarItem(id: "cancel", symbol: "xmark", tooltip: L("toolbar.cancel")),
+        ]
+        return items
+    }
+
     private func handleToolbar(_ id: String, option: Bool) {
         if id.hasPrefix("tool."), let tool = AnnotationTool(rawValue: String(id.dropFirst(5))) {
             delegate?.overlay(self, didRequest: .selectTool(tool))
@@ -40,6 +62,9 @@ extension OverlayController {
         case "pin": delegate?.overlay(self, didRequest: .pin)
         case "save": delegate?.overlay(self, didRequest: .save(chooseLocation: option))
         case "copy": delegate?.overlay(self, didRequest: .primary)
+        case "start": delegate?.overlay(self, didRequest: .primary)
+        case "systemAudio": delegate?.overlay(self, didRequest: .toggleSystemAudio)
+        case "microphone": delegate?.overlay(self, didRequest: .toggleMicrophone)
         case "cancel": delegate?.overlay(self, didRequest: .cancel)
         default: break
         }
@@ -82,7 +107,12 @@ extension OverlayController {
 
     /// Syncs button highlights, undo/redo availability and the style bar with the annotator.
     func refreshToolbarState() {
-        guard let toolbar, mode == .screenshot else { return }
+        guard let toolbar else { return }
+        guard mode == .screenshot else {
+            toolbar.update("systemAudio", isOn: recordingOptions.systemAudio)
+            toolbar.update("microphone", isOn: recordingOptions.microphone)
+            return
+        }
         for tool in AnnotationTool.allCases {
             toolbar.update("tool." + tool.rawValue, isOn: annotator.tool == tool)
         }
@@ -92,7 +122,7 @@ extension OverlayController {
     }
 
     private func makeToolbar() -> ToolbarView {
-        let bar = ToolbarView(items: screenshotItems())
+        let bar = ToolbarView(items: mode == .screenshot ? screenshotItems() : recordingItems())
         bar.onSelect = { [weak self] id, option in self?.handleToolbar(id, option: option) }
         toolbar = bar
         return bar

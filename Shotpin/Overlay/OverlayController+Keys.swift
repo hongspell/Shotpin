@@ -41,6 +41,11 @@ extension OverlayController {
             return true
         }
         guard flags.contains(.command), phase != .selecting, let key else { return false }
+        guard mode == .screenshot else {
+            // Recording modes only know ⌘C as an alias of Enter.
+            if key == "c" { delegate?.overlay(self, didRequest: .primary) }
+            return key == "c"
+        }
         switch key {
         case "s": delegate?.overlay(self, didRequest: .save(chooseLocation: false))
         case "t": delegate?.overlay(self, didRequest: .pin)

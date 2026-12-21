@@ -9,10 +9,16 @@ final class CaptureCoordinator: OverlayControllerDelegate {
     }
     var onStateChange: ((CaptureState) -> Void)?
 
-    private let settings = Settings.shared
+    let settings = Settings.shared
     private let permissionGuide = PermissionGuideController()
     private let pins = PinManager()
     private var overlay: OverlayController?
+
+    // Recording (see CaptureCoordinator+Recording.swift)
+    var recordSession: RecordSession?
+    var recordFrame: RecordFrameWindow?
+    var recordHUD: RecordHUD?
+    var recordLimitTask: Task<Void, Never>?
 
     init() {
         pins.onCopy = { ClipboardWriter.write($0) }
@@ -23,7 +29,7 @@ final class CaptureCoordinator: OverlayControllerDelegate {
 
     /// Every state change goes through here. Illegal transitions are logged and ignored.
     @discardableResult
-    private func send(_ event: CaptureEvent) -> Bool {
+    func send(_ event: CaptureEvent) -> Bool {
         guard let next = CaptureStateMachine.next(from: state, on: event) else {
             Log.app.info("Ignored \(String(describing: event), privacy: .public) in \(String(describing: self.state), privacy: .public)")
             return false
@@ -77,7 +83,6 @@ final class CaptureCoordinator: OverlayControllerDelegate {
     }
 
     func openSettings() {}
-    func stopRecording() {}
 
     // MARK: Capture flow
 
@@ -97,7 +102,8 @@ final class CaptureCoordinator: OverlayControllerDelegate {
             do {
                 let snapshots = try await ScreenCapturer.captureAll(displays)
                 guard state == .selecting(mode), overlay == nil else { return }
-                let overlay = OverlayController(mode: mode, snapshots: snapshots, selectableWindows: windows)
+                let overlay = OverlayController(mode: mode, snapshots: snapshots, selectableWindows: windows,
+                                                recordingOptions: recordingOptions(for: mode))
                 overlay.delegate = self
                 self.overlay = overlay
                 overlay.show()
@@ -109,7 +115,7 @@ final class CaptureCoordinator: OverlayControllerDelegate {
     }
 
     /// Closes the overlay (releasing the frozen frames) and applies `event`.
-    private func endFlow(with event: CaptureEvent) {
+    func endFlow(with event: CaptureEvent) {
         overlay?.close()
         overlay = nil
         send(event)
@@ -133,8 +139,16 @@ final class CaptureCoordinator: OverlayControllerDelegate {
             if state == .annotating || send(.beginAnnotating) {
                 overlay.beginAnnotating(with: tool)
             }
+        case .toggleSystemAudio:
+            settings.recordSystemAudio.toggle()
+            overlay.setRecordingOptions(recordingOptions(for: overlay.mode))
+        case .toggleMicrophone:
+            toggleMicrophone(in: overlay)
         case .primary:
-            guard state.mode == .screenshot else { return }
+            if let mode = state.mode, mode.isRecording {
+                if let target = overlay.recordingTarget() { startRecording(mode, target: target) }
+                return
+            }
             finishScreenshot { [settings] capture in
                 ClipboardWriter.write(capture.image)
                 if settings.autoSaveAfterCapture {

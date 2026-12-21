@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotkeys = HotkeyManager()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Notifier.shared.activate()
         let statusBar = StatusBarController(coordinator: coordinator)
         self.statusBar = statusBar
         coordinator.onStateChange = { [weak statusBar] state in

@@ -10,6 +10,8 @@ enum OverlayAction: Equatable {
     case selectTool(AnnotationTool)
     /// `C` while selecting: copy the HEX color under the pointer and leave.
     case copyColor(String)
+    case toggleSystemAudio
+    case toggleMicrophone
     case cancel
 }
 
@@ -36,13 +38,18 @@ final class OverlayController: OverlayViewDelegate {
 
     private var windows: [OverlayWindow] = []
     private weak var activeView: OverlayView?
+    /// The app that was frontmost before the overlay took over; gets focus back on close.
+    private var previousApplication: NSRunningApplication?
     let annotator = AnnotationController()
+    private(set) var recordingOptions: RecordingOptions
     var toolbar: ToolbarView?
     var styleBar: StyleBarView?
 
     /// - Parameter selectableWindows: on-screen windows for hover highlighting, front to back.
-    init(mode: CaptureMode, snapshots: [DisplaySnapshot], selectableWindows: [WindowInfo]) {
+    init(mode: CaptureMode, snapshots: [DisplaySnapshot], selectableWindows: [WindowInfo],
+         recordingOptions: RecordingOptions) {
         self.mode = mode
+        self.recordingOptions = recordingOptions
         windows = snapshots.map { snapshot in
             let window = OverlayWindow(snapshot: snapshot)
             window.overlayView.delegate = self
@@ -60,6 +67,10 @@ final class OverlayController: OverlayViewDelegate {
     func show() {
         let mouse = NSEvent.mouseLocation
         let keyWindow = windows.first { $0.frame.contains(mouse) } ?? windows.first
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        if frontmost?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+            previousApplication = frontmost
+        }
         NSApp.activate(ignoringOtherApps: true)
         for window in windows where window !== keyWindow {
             window.orderFrontRegardless()
@@ -87,6 +98,8 @@ final class OverlayController: OverlayViewDelegate {
         }
         windows.removeAll()
         NSCursor.arrow.set()
+        previousApplication?.activate()
+        previousApplication = nil
     }
 
     func setPhase(_ newPhase: OverlayPhase) {
@@ -137,6 +150,19 @@ final class OverlayController: OverlayViewDelegate {
         }
         return OverlayCapture(image: CapturedImage(image: image, scale: display.scale),
                               screenRect: ScreenGeometry.toAppKitGlobal(rect, displayFrame: display.frame))
+    }
+
+    /// The selection as a recording target (recording modes).
+    func recordingTarget() -> RecordingTarget? {
+        guard let view = activeView, let rect = view.selection.rect else { return nil }
+        let display = view.snapshot.display
+        return RecordingTarget(display: display, localRect: rect,
+                               screenRect: ScreenGeometry.toAppKitGlobal(rect, displayFrame: display.frame))
+    }
+
+    func setRecordingOptions(_ options: RecordingOptions) {
+        recordingOptions = options
+        refreshToolbarState()
     }
 
     // MARK: Views
