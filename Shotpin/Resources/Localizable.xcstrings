@@ -120,19 +120,36 @@
         }
       }
     },
+    "menu.openRecordingFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Recordings Folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开录制目录"
+          }
+        }
+      }
+    },
     "menu.openSaveFolder": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Save Folder"
+            "value": "Open Screenshots Folder"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开保存目录"
+            "value": "打开截图目录"
           }
         }
       }

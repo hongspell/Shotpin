@@ -44,6 +44,7 @@ final class StatusBarController: NSObject {
         menu.addItem(.separator())
         menu.addItem(makeHistoryItem())
         addItem("menu.openSaveFolder", #selector(openSaveFolder))
+        addItem("menu.openRecordingFolder", #selector(openRecordingFolder))
         addItem("menu.closeAllPins", #selector(closeAllPins))
         menu.addItem(.separator())
         addItem("menu.settings", #selector(openSettings), key: ",")
@@ -65,7 +66,8 @@ final class StatusBarController: NSObject {
     @objc private func recordGIF() { coordinator.perform(.recordGIF) }
     @objc private func recordVideo() { coordinator.perform(.recordVideo) }
     @objc private func stopRecording() { coordinator.stopRecording() }
-    @objc private func openSaveFolder() { coordinator.openSaveFolder() }
+    @objc private func openSaveFolder() { coordinator.openSaveFolder(recordings: false) }
+    @objc private func openRecordingFolder() { coordinator.openSaveFolder(recordings: true) }
     @objc private func closeAllPins() { coordinator.closeAllPins() }
     @objc private func openSettings() { coordinator.openSettings() }
     @objc private func quit() { NSApp.terminate(nil) }

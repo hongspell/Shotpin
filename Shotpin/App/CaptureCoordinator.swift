@@ -56,8 +56,9 @@ final class CaptureCoordinator: OverlayControllerDelegate {
         permissionGuide.show()
     }
 
-    func openSaveFolder() {
-        let directory = settings.imageDirectory
+    /// Shows the screenshot folder or the recording folder in Finder, creating it if needed.
+    func openSaveFolder(recordings: Bool) {
+        let directory = recordings ? settings.recordingDirectory : settings.imageDirectory
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             NSWorkspace.shared.open(directory)
