@@ -1061,13 +1061,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redo (⌘⇧Z)"
+            "value": "Redo (⌘Y)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重做（⌘⇧Z）"
+            "value": "重做（⌘Y）"
           }
         }
       }

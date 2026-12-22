@@ -52,6 +52,7 @@ extension OverlayController {
         case "c": delegate?.overlay(self, didRequest: .primary)
         case "z":
             if flags.contains(.shift) { annotator.redo() } else { annotator.undo() }
+        case "y": annotator.redo()
         default: return false
         }
         return true

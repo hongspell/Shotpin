@@ -4,8 +4,8 @@ import AppKit
 extension KeyboardShortcuts.Name {
     static let captureScreenshot = Self("captureScreenshot", default: .init(.f1))
     static let pinClipboard = Self("pinClipboard", default: .init(.f3))
-    static let recordGIF = Self("recordGIF", default: .init(.g, modifiers: [.option, .shift]))
-    static let recordVideo = Self("recordVideo", default: .init(.v, modifiers: [.option, .shift]))
+    static let recordGIF = Self("recordGIF", default: .init(.g, modifiers: [.option]))
+    static let recordVideo = Self("recordVideo", default: .init(.v, modifiers: [.option]))
 }
 
 /// The four user-configurable global actions.

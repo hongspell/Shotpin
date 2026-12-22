@@ -43,7 +43,7 @@ STRINGS = {
     "tool.mosaic": ("Mosaic", "马赛克"),
     "tool.counter": ("Numbered marker", "序号"),
     "toolbar.undo": ("Undo (⌘Z)", "撤销（⌘Z）"),
-    "toolbar.redo": ("Redo (⌘⇧Z)", "重做（⌘⇧Z）"),
+    "toolbar.redo": ("Redo (⌘Y)", "重做（⌘Y）"),
     "record.systemAudio": ("Record system audio", "录制系统声音"),
     "record.microphone": ("Record microphone", "录制麦克风"),
     "record.microphoneUnavailable": ("Microphone recording needs macOS 15 or later", "录制麦克风需要 macOS 15 或更高版本"),

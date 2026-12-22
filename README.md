@@ -54,8 +54,8 @@ Global hotkeys (change or clear them in Settings › Shortcuts):
 |---|---|
 | `F1` | Screenshot |
 | `F3` | Pin the clipboard image or text |
-| `⌥⇧G` | Record a GIF (press again to stop) |
-| `⌥⇧V` | Record a video (press again to stop) |
+| `⌥G` | Record a GIF (press again to stop) |
+| `⌥V` | Record a video (press again to stop) |
 
 Macs use the F keys as media keys by default, so press `Fn+F1` or choose other shortcuts.
 
@@ -67,7 +67,7 @@ While the overlay is open:
 | `Enter`, `⌘C`, double-click | Copy and finish (screenshot) · start recording |
 | `⌘S` | Save to the default folder (⌥-click the button to choose a location) |
 | `⌘T` | Pin to the screen |
-| `⌘Z` / `⌘⇧Z` | Undo / redo annotations |
+| `⌘Z` / `⌘Y` | Undo / redo annotations |
 | `← ↑ → ↓` | Move the pointer (selecting) or the selection (adjusting) by 1 px |
 | `⇧` + arrows | Grow the selection on that side by 1 px |
 | `⌥` + arrows | Shrink the selection on that side by 1 px |
