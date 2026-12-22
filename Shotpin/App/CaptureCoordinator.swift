@@ -12,7 +12,8 @@ final class CaptureCoordinator: OverlayControllerDelegate {
     let settings = Settings.shared
     private let permissionGuide = PermissionGuideController()
     private let settingsWindow = SettingsWindowController()
-    private let pins = PinManager()
+    let pins = PinManager()
+    let history: HistoryStore
     private var overlay: OverlayController?
 
     // Recording (see CaptureCoordinator+Recording.swift)
@@ -21,7 +22,8 @@ final class CaptureCoordinator: OverlayControllerDelegate {
     var recordHUD: RecordHUD?
     var recordLimitTask: Task<Void, Never>?
 
-    init() {
+    init(history: HistoryStore = HistoryStore()) {
+        self.history = history
         pins.onCopy = { ClipboardWriter.write($0) }
         pins.onSave = { [settings] in Self.save($0, in: settings.imageDirectory) }
     }
@@ -183,6 +185,7 @@ final class CaptureCoordinator: OverlayControllerDelegate {
         guard state == .adjusting(.screenshot) || state == .annotating,
               let capture = overlay?.capture() else { return }
         endFlow(with: .finish)
+        remember(capture.image)
         output(capture)
     }
 

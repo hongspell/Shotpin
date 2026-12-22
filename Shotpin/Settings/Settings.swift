@@ -10,11 +10,14 @@ final class Settings: ObservableObject {
         case imageDirectory, recordingDirectory, autoSaveAfterCapture
         case videoFPS, gifFPS, gifMaxWidth, showsCursor
         case recordSystemAudio, recordMicrophone
+        case historyLimit
     }
 
     static let videoFPSOptions = [30, 60]
     static let gifFPSOptions = [8, 12, 15]
     static let gifMaxWidthRange = 320...1920
+    /// 0 turns the history off.
+    static let historyLimitOptions = [0, 20, 50, 100]
 
     private let defaults: UserDefaults
 
@@ -38,6 +41,16 @@ final class Settings: ObservableObject {
     var autoSaveAfterCapture: Bool {
         get { defaults.bool(forKey: Key.autoSaveAfterCapture.rawValue) }
         set { set(newValue, .autoSaveAfterCapture) }
+    }
+
+    /// How many recent captures the history keeps; 0 keeps none.
+    var historyLimit: Int {
+        get {
+            guard let value = defaults.object(forKey: Key.historyLimit.rawValue) as? Int,
+                  Self.historyLimitOptions.contains(value) else { return 50 }
+            return value
+        }
+        set { set(newValue, .historyLimit) }
     }
 
     // MARK: Recording

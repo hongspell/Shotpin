@@ -13,6 +13,10 @@ STRINGS = {
     "menu.recordGIF": ("Record GIF", "录制 GIF"),
     "menu.recordVideo": ("Record Video", "录制视频"),
     "menu.stopRecording": ("Stop Recording", "停止录制"),
+    "menu.history": ("History", "历史记录"),
+    "menu.history.empty": ("No history yet", "暂无记录"),
+    "menu.history.clear": ("Clear History", "清空历史记录"),
+    "menu.history.video": ("Video", "视频"),
     "menu.openSaveFolder": ("Open Save Folder", "打开保存目录"),
     "menu.closeAllPins": ("Close All Pins", "关闭全部贴图"),
     "menu.settings": ("Settings…", "设置…"),
@@ -71,6 +75,14 @@ STRINGS = {
     "settings.recordingDirectory": ("Save recordings to", "录制保存目录"),
     "settings.choose": ("Choose…", "选择…"),
     "settings.autoSave": ("Also save a file when copying a screenshot", "复制截图时同时保存文件"),
+    "settings.history": ("Keep history", "保留历史记录"),
+    "settings.history.off": ("Off", "关闭"),
+    "settings.history.count": ("Last %ld captures", "最近 %ld 条"),
+    "settings.history.note": (
+        "Screenshots are kept as copies inside Shotpin's own folder, including ones you only copied. "
+        "Recordings are remembered by where they were saved.",
+        "截图会在 Shotpin 自己的目录里留一份副本，只复制、没保存的也会留；录制只记录保存位置。",
+    ),
     "settings.shortcutsNote": (
         "Macs use the F keys as media keys by default: press Fn+F1, or record another combination. "
         "Click the ✕ in a field to remove a shortcut.",

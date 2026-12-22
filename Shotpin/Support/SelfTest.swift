@@ -101,6 +101,32 @@ enum SelfTest {
             try await task.value
             let gifSize = (try? FileManager.default.attributesOfItem(atPath: gifURL.path)[.size] as? Int) ?? 0
             note("gif bytes=\(gifSize)")
+
+            // History: remember a screenshot and the two recordings, then read the menu back.
+            let store = HistoryStore(directory: directory.appendingPathComponent("history", isDirectory: true))
+            let coordinator = CaptureCoordinator(history: store)
+            let statusBar = StatusBarController(coordinator: coordinator)
+            if let cropped = ImageCropper.crop(main.image, pixelRect: pixelRect, scale: display.scale) {
+                await store.addScreenshot(CapturedImage(image: cropped, scale: display.scale), limit: 50)
+            }
+            coordinator.rememberRecording(movie, kind: .video)
+            coordinator.rememberRecording(gifURL, kind: .gif)
+            if let submenu = statusBar.menu.items.compactMap(\.submenu).first {
+                statusBar.menuNeedsUpdate(submenu)
+                for item in submenu.items where !item.isSeparatorItem {
+                    note("history item: \(item.title) image=\(item.image != nil)")
+                }
+                if let shot = submenu.items.last(where: { $0.representedObject != nil }) {
+                    statusBar.openHistoryEntry(shot)
+                    let pinned = NSApp.windows.compactMap { $0 as? PinWindow }
+                    note("history pin windows=\(pinned.count) size=\(pinned.first?.frame.size ?? .zero)")
+                    pinned.forEach { $0.close() }
+                }
+            }
+            coordinator.clearHistory()
+            let left = (try? FileManager.default.contentsOfDirectory(atPath: store.directory.path)) ?? []
+            note("history after clear: entries=\(store.entries.count) files=\(left.sorted())"
+                + " recordingKept=\(FileManager.default.fileExists(atPath: movie.path))")
             note("done")
         } catch {
             note("error=\(error)")

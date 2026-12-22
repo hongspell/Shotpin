@@ -38,6 +38,16 @@ struct SettingsView: View {
             }
             Toggle(L("settings.autoSave"),
                    isOn: Binding(get: { settings.autoSaveAfterCapture }, set: { settings.autoSaveAfterCapture = $0 }))
+            Picker(L("settings.history"),
+                   selection: Binding(get: { settings.historyLimit }, set: { settings.historyLimit = $0 })) {
+                ForEach(Settings.historyLimitOptions, id: \.self) { count in
+                    Text(count == 0 ? L("settings.history.off") : L("settings.history.count", count)).tag(count)
+                }
+            }
+            Text(L("settings.history.note"))
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

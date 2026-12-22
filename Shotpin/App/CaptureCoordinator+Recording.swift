@@ -136,6 +136,7 @@ extension CaptureCoordinator {
         switch mode {
         case .video, .screenshot:
             Log.record.info("Saved \(movie.path, privacy: .public)")
+            rememberRecording(movie, kind: .video)
             Notifier.shared.notifySaved(movie, title: L("record.saved.video"))
         case .gif:
             await deliverGIF(from: movie)
@@ -161,6 +162,7 @@ extension CaptureCoordinator {
             try await task.value
             ClipboardWriter.write(fileURL: destination)
             Log.record.info("Saved \(destination.path, privacy: .public)")
+            rememberRecording(destination, kind: .gif)
             Notifier.shared.notifySaved(destination, title: L("record.saved.gif"))
         } catch is CancellationError {
             Log.record.info("GIF transcoding cancelled")

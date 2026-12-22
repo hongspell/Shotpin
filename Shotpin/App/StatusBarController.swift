@@ -5,8 +5,8 @@ import AppKit
 @MainActor
 final class StatusBarController: NSObject {
     private let statusItem: NSStatusItem
-    private let menu = NSMenu()
-    private unowned let coordinator: CaptureCoordinator
+    let menu = NSMenu()
+    unowned let coordinator: CaptureCoordinator
 
     init(coordinator: CaptureCoordinator) {
         self.coordinator = coordinator
@@ -42,6 +42,7 @@ final class StatusBarController: NSObject {
         addItem("menu.recordGIF", #selector(recordGIF), shortcut: .recordGIF)
         addItem("menu.recordVideo", #selector(recordVideo), shortcut: .recordVideo)
         menu.addItem(.separator())
+        menu.addItem(makeHistoryItem())
         addItem("menu.openSaveFolder", #selector(openSaveFolder))
         addItem("menu.closeAllPins", #selector(closeAllPins))
         menu.addItem(.separator())

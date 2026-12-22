@@ -75,6 +75,12 @@ While the overlay is open:
 | `⇧` while dragging | Square selection · 45° arrows |
 | `Delete` | Delete the selected annotation |
 
+History: the menu bar icon › **History** lists recent screenshots and recordings. Picking a
+screenshot pins it again (copy or save it from its context menu); picking a recording shows the
+file in Finder. Screenshots are kept as copies in `~/Library/Application Support/Shotpin/History`,
+including ones you only copied. Set how many to keep (50 by default) or turn it off in
+Settings › General; **Clear History** deletes those copies but never your saved recordings.
+
 Pins: drag to move, scroll to zoom (10–500 %), `⌘`+scroll for opacity, double-click or `Esc`
 to close, right-click for more.
 
