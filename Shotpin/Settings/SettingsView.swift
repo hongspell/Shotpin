@@ -12,12 +12,13 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            general.tabItem { Label(L("settings.general"), systemImage: "gearshape") }
-            shortcuts.tabItem { Label(L("settings.shortcuts"), systemImage: "keyboard") }
-            recording.tabItem { Label(L("settings.recording"), systemImage: "record.circle") }
+            general.padding(.horizontal, 16).tabItem { Label(L("settings.general"), systemImage: "gearshape") }
+            shortcuts.padding(.horizontal, 16).tabItem { Label(L("settings.shortcuts"), systemImage: "keyboard") }
+            recording.padding(.horizontal, 16).tabItem { Label(L("settings.recording"), systemImage: "record.circle") }
             about.tabItem { Label(L("settings.about"), systemImage: "info.circle") }
         }
-        .frame(width: 480)
+        // Wide enough for the longest English labels; the form clips rather than wraps them.
+        .frame(width: 540)
         .padding(20)
     }
 
