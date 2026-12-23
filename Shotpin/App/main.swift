@@ -12,6 +12,11 @@ if let directory = SelfTest.outputDirectory {
     application.delegate = nil
     Task { await SelfTest.run(in: directory) }
 }
+if let demo = DemoWindows.arguments {
+    // Debug-only screenshots of the app's own windows; see Support/DemoWindows.swift.
+    application.delegate = nil
+    Task { await DemoWindows.run(output: demo.output, assets: demo.assets) }
+}
 #endif
 application.setActivationPolicy(.accessory)
 application.run()

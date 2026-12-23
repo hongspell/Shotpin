@@ -11,12 +11,14 @@ import UniformTypeIdentifiers
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["SHOTPIN_DEMO_DIR"] != nil))
 struct DemoScreenshots {
-    private static let size = CGSize(width: 1440, height: 900)
-    private static let scale: CGFloat = 2
-    private static let notes = CGRect(x: 150, y: 120, width: 640, height: 520)
-    private static let chart = CGRect(x: 850, y: 330, width: 540, height: 420)
+    static let size = CGSize(width: 1440, height: 900)
+    static let scale: CGFloat = 2
+    static let notes = CGRect(x: 150, y: 120, width: 640, height: 520)
+    /// `SHOTPIN_DEMO_LANG=zh-Hans` renders localized button titles in Chinese.
+    static let language = ProcessInfo.processInfo.environment["SHOTPIN_DEMO_LANG"] ?? "en"
+    static let chart = CGRect(x: 850, y: 330, width: 540, height: 420)
 
-    private final class Host: OverlayControllerDelegate {
+    final class Host: OverlayControllerDelegate {
         func overlayDidMakeSelection(_ overlay: OverlayController) { overlay.setPhase(.adjusting) }
         func overlay(_ overlay: OverlayController, didRequest action: OverlayAction) {}
     }
@@ -47,6 +49,8 @@ struct DemoScreenshots {
         Self.annotate(controller.annotator)
         controller.beginAnnotating(with: .arrow)
         try Self.save(view, to: directory.appendingPathComponent("annotate.png"))
+        try Self.save(view, to: directory.appendingPathComponent("toolbar.png"),
+                      crop: Self.bars(of: controller))
         let capture = try #require(controller.capture())
         try Self.write(capture.image.image, to: directory.appendingPathComponent("result.png"))
         controller.close()
@@ -56,12 +60,18 @@ struct DemoScreenshots {
         Self.select(Self.chart, in: view, controller)
         try Self.localize(view)
         try Self.save(view, to: directory.appendingPathComponent("record.png"))
+        try Self.save(view, to: directory.appendingPathComponent("record-toolbar.png"),
+                      crop: Self.bars(of: controller))
         controller.close()
+
+        // 4. A pinned screenshot and a recording in progress (composited from the real views).
+        try Self.savePinned(capture.image, over: snapshot.image, to: directory.appendingPathComponent("pin.png"))
+        try Self.saveRecording(over: snapshot.image, to: directory.appendingPathComponent("recording.png"))
     }
 
     // MARK: Driving the overlay
 
-    private static func overlay(_ mode: CaptureMode, _ snapshot: DisplaySnapshot, _ windows: [WindowInfo],
+    static func overlay(_ mode: CaptureMode, _ snapshot: DisplaySnapshot, _ windows: [WindowInfo],
                                 _ options: RecordingOptions,
                                 _ host: Host) throws -> (OverlayController, OverlayView) {
         let before = Set(NSApplication.shared.windows.map(ObjectIdentifier.init))
@@ -73,13 +83,13 @@ struct DemoScreenshots {
         return (controller, try #require(window).overlayView)
     }
 
-    private static func select(_ rect: CGRect, in view: OverlayView, _ controller: OverlayController) {
+    static func select(_ rect: CGRect, in view: OverlayView, _ controller: OverlayController) {
         controller.overlayViewWillBeginSelection(view)
         view.updateSelection { $0.set(rect) }
         controller.overlayViewDidMakeSelection(view)
     }
 
-    private static func annotate(_ annotator: AnnotationController) {
+    static func annotate(_ annotator: AnnotationController) {
         let origin = notes.origin
         func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: origin.x + x, y: origin.y + y) }
         func drag(_ tool: AnnotationTool, color: Int, from start: CGPoint, via: [CGPoint] = [], to end: CGPoint) {
@@ -110,14 +120,14 @@ struct DemoScreenshots {
     }
 
     /// The test bundle has no string tables, so button titles show their keys; fill in the English text.
-    private static func localize(_ view: NSView) throws {
+    static func localize(_ view: NSView) throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Shotpin/Resources/Localizable.xcstrings")
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         let strings = json?["strings"] as? [String: [String: Any]] ?? [:]
         func english(_ key: String) -> String? {
             let localizations = strings[key]?["localizations"] as? [String: [String: Any]]
-            return (localizations?["en"]?["stringUnit"] as? [String: Any])?["value"] as? String
+            return (localizations?[language]?["stringUnit"] as? [String: Any])?["value"] as? String
         }
         func visit(_ view: NSView) {
             if let button = view as? NSButton, let text = english(button.title), button.title.count > 0 {
@@ -131,7 +141,8 @@ struct DemoScreenshots {
 
     // MARK: Rendering
 
-    private static func save(_ view: OverlayView, to url: URL) throws {
+    /// - Parameter crop: a region in points; rendered at full resolution instead of the whole desktop at 1x.
+    static func save(_ view: OverlayView, to url: URL, crop: CGRect? = nil) throws {
         view.layoutSubtreeIfNeeded()
         let rep = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
@@ -139,22 +150,27 @@ struct DemoScreenshots {
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         rep.size = size
         view.cacheDisplay(in: view.bounds, to: rep)
-        let context = try #require(bitmap(scale: 1))
+        let context = try #require(bitmap(scale: crop == nil ? 1 : scale))
         context.interpolationQuality = .high
         let full = CGRect(x: 0, y: 0, width: context.width, height: context.height)
         context.draw(view.snapshot.image, in: full)
         context.draw(try #require(rep.cgImage), in: full)
-        try write(try #require(context.makeImage()), to: url)
+        var image = try #require(context.makeImage())
+        if let crop {
+            image = try #require(image.cropping(to: CGRect(
+                x: crop.minX * scale, y: crop.minY * scale, width: crop.width * scale, height: crop.height * scale)))
+        }
+        try write(image, to: url)
     }
 
-    private static func write(_ image: CGImage, to url: URL) throws {
+    static func write(_ image: CGImage, to url: URL) throws {
         let destination = try #require(CGImageDestinationCreateWithURL(
             url as CFURL, UTType.png.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         #expect(CGImageDestinationFinalize(destination))
     }
 
-    private static func bitmap(scale: CGFloat = scale) -> CGContext? {
+    static func bitmap(scale: CGFloat = scale) -> CGContext? {
         CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale),
                   bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)
                     ?? CGColorSpaceCreateDeviceRGB(),
@@ -163,7 +179,7 @@ struct DemoScreenshots {
 
     // MARK: Synthetic desktop
 
-    private static func desktop() -> CGImage? {
+    static func desktop() -> CGImage? {
         guard let context = bitmap() else { return nil }
         context.translateBy(x: 0, y: CGFloat(context.height))
         context.scaleBy(x: scale, y: -scale)
@@ -194,7 +210,7 @@ struct DemoScreenshots {
         return context.makeImage()
     }
 
-    private static func drawWindow(_ frame: CGRect, title: String, background: NSColor) {
+    static func drawWindow(_ frame: CGRect, title: String, background: NSColor) {
         let shadow = NSShadow()
         shadow.shadowColor = NSColor(white: 0, alpha: 0.45)
         shadow.shadowBlurRadius = 30
@@ -213,7 +229,7 @@ struct DemoScreenshots {
         fill(CGRect(x: frame.minX, y: frame.minY + 38, width: frame.width, height: 1), NSColor(white: 0, alpha: 0.1))
     }
 
-    private static func drawNotes() {
+    static func drawNotes() {
         let frame = notes
         drawWindow(frame, title: "Release notes", background: NSColor(white: 0.99, alpha: 1))
         let x = frame.minX + 36
@@ -236,7 +252,7 @@ struct DemoScreenshots {
              color: .white)
     }
 
-    private static func drawChart() {
+    static func drawChart() {
         let frame = chart
         drawWindow(frame, title: "Weekly activity", background: NSColor(srgbRed: 0.11, green: 0.12, blue: 0.16, alpha: 1))
         let values: [CGFloat] = [0.35, 0.55, 0.42, 0.8, 0.66, 0.92, 0.5]
@@ -253,12 +269,12 @@ struct DemoScreenshots {
         }
     }
 
-    private static func fill(_ rect: CGRect, _ color: NSColor, radius: CGFloat = 0) {
+    static func fill(_ rect: CGRect, _ color: NSColor, radius: CGFloat = 0) {
         color.setFill()
         NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
     }
 
-    private static func text(_ string: String, at point: CGPoint, size: CGFloat, weight: NSFont.Weight = .regular,
+    static func text(_ string: String, at point: CGPoint, size: CGFloat, weight: NSFont.Weight = .regular,
                              color: NSColor = .black) {
         NSAttributedString(string: string, attributes: [
             .font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color,

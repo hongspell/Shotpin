@@ -2,7 +2,7 @@
 
 一个轻量的 macOS 截图 / 录 GIF / 录视频工具，交互对标 Snipaste：一个热键进入，键盘可以完成全部操作。
 
-[English](README.md)
+[English](README.md) · **[使用指南（新手从这里开始）](docs/GUIDE.zh-CN.md)**
 
 ![标注选区](docs/images/annotate.png)
 
@@ -24,13 +24,16 @@
 <img src="docs/images/result.png" width="480" alt="带标注的截图输出">
 
 这些图片由应用自身的 Overlay 视图在一张合成桌面上渲染得到，不包含任何人的真实屏幕。
-重新生成：`SHOTPIN_DEMO_DIR=docs/images scripts/test.sh`。
+重新生成：`scripts/make-guide-images.sh`。
 
 ## 安装
 
 从 [Releases](https://github.com/hongspell/Shotpin/releases) 下载 `Shotpin-x.y.z.dmg`，把 Shotpin 拖进「应用程序」。
 
-发布包目前没有做公证，首次打开需要多一步：在「应用程序」里右键点击 Shotpin 选择 **打开**，或者执行
+不需要 clone 代码；只是使用的话，下载 dmg 就够了。一步一步的图文说明见 [使用指南](docs/GUIDE.zh-CN.md)。
+
+发布包目前没有做公证，首次打开需要多一步：打开后在提示里点「完成」，再到 **系统设置 › 隐私与安全性** 里点
+**仍要打开**（macOS 14 也可以在「应用程序」里右键点击 Shotpin 选择 **打开**），或者执行
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Shotpin.app

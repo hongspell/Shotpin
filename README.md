@@ -3,7 +3,7 @@
 A lightweight macOS tool for screenshots, GIFs and screen recordings, with Snipaste-style
 interaction: one hotkey in, everything doable from the keyboard.
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Step-by-step user guide (Chinese)](docs/GUIDE.zh-CN.md)
 
 ![Annotating a selection](docs/images/annotate.png)
 
@@ -28,15 +28,18 @@ The copied or saved result of the annotated selection above:
 <img src="docs/images/result.png" width="480" alt="Annotated screenshot output">
 
 These images are rendered from the app's own overlay views over a synthetic desktop, so they
-contain nobody's real screen. Regenerate them with `SHOTPIN_DEMO_DIR=docs/images scripts/test.sh`.
+contain nobody's real screen. Regenerate them with `scripts/make-guide-images.sh`.
 
 ## Install
 
 Download `Shotpin-x.y.z.dmg` from [Releases](https://github.com/hongspell/Shotpin/releases) and
 drag Shotpin to Applications.
 
-Release builds are not notarized yet, so the first launch needs one extra step: right-click
-Shotpin in Applications and choose **Open**, or run
+You do not need to clone the repository just to use the app.
+
+Release builds are not notarized yet, so the first launch needs one extra step: dismiss the
+warning with **Done**, then click **Open Anyway** in System Settings › Privacy & Security (on
+macOS 14 you can instead right-click Shotpin in Applications and choose **Open**), or run
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Shotpin.app
