@@ -55,12 +55,15 @@ Global hotkeys (change or clear them in Settings › Shortcuts):
 
 | Default | Action |
 |---|---|
-| `F1` | Screenshot |
-| `F3` | Pin the clipboard image or text |
+| `Fn` + `F1` | Screenshot |
+| `Fn` + `F3` | Pin the clipboard image or text |
 | `⌥G` | Record a GIF (press again to stop) |
 | `⌥V` | Record a video (press again to stop) |
 
-Macs use the F keys as media keys by default, so press `Fn+F1` or choose other shortcuts.
+The shortcuts are stored as `F1` and `F3`. Macs use the top row as media keys by default, so you
+hold `Fn` as well; the menu says so. If another app already uses a shortcut (Snipaste takes `F1`
+and `F3`), the key press never reaches Shotpin: the menu and Settings › Shortcuts show a warning,
+and you can pick other keys there.
 
 While the overlay is open:
 

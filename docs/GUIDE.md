@@ -101,7 +101,7 @@ the top right of the screen**, as a small camera-with-viewfinder icon.
 
 Click the icon to open this menu:
 
-<img src="images/en/menu.png" width="400" alt="Shotpin's menu bar menu">
+<img src="images/en/menu.png" width="330" alt="Shotpin's menu bar menu">
 
 | Menu item | What it does |
 | --- | --- |
@@ -118,6 +118,10 @@ Click the icon to open this menu:
 
 **Everything can be done from this menu, with no shortcuts to remember.** The grey text on the
 right of each item is its shortcut; learn those later if you like.
+
+The small line "Press fn + F1" under Screenshot means: the shortcut is `F1`, but Macs use the
+top row for brightness and volume by default, so **hold the `fn` key at the bottom left, then
+press `F1`**.
 
 ## 5. Take a screenshot
 
@@ -348,7 +352,7 @@ Good to know:
 
 Menu bar icon › **Settings…**
 
-<img src="images/en/settings.png" width="540" alt="The General tab of the settings window">
+<img src="images/en/settings.png" width="580" alt="The General tab of the settings window">
 
 **General**
 
@@ -360,8 +364,16 @@ Menu bar icon › **Settings…**
 | Also save a file when copying a screenshot | Every copy also writes a file |
 | Keep history | Off, or the last 20, 50 or 100 captures |
 
-**Shortcuts**: click the box next to an item, then press the new key combination. Click the ✕
-in the box to clear it; a cleared action can then only be started from the menu.
+**Shortcuts**
+
+<img src="images/en/settings-shortcuts.png" width="580" alt="The Shortcuts tab, with red warnings under F1 and F3">
+
+- **Change a shortcut**: click the box next to an item, then press the new key combination. It
+  takes effect at once, with no restart.
+- **Clear it**: click the ✕ in the box. A cleared action can then only be started from the menu.
+- **Red warning**: another app already uses this shortcut, so pressing it never reaches
+  Shotpin and you have to pick different keys (the picture was taken with Snipaste running).
+  Without a conflict there is no red text.
 
 **Recording**
 
@@ -405,6 +417,17 @@ in the box to clear it; a cleared action can then only be started from the menu.
 Key symbols: `⌘` is Command, `⌥` is Option, `⇧` is Shift, `⌃` is Control.
 
 ## 13. Troubleshooting
+
+**`Fn` + `F1` does nothing at all, or opens a different screenshot app.**
+Another app has taken `F1`. The usual one is **Snipaste**: it also uses `F1` for screenshots
+and `F3` for pinning, and whoever claimed the key first gets it, so Shotpin never sees the key
+press. Open Shotpin's menu and you will find a warning at the top:
+
+<img src="images/en/menu-conflict.png" width="400" alt="The warning at the top of the menu: F1, F3 in use by another app">
+
+Click the warning to go straight to Settings › Shortcuts and give Screenshot and Pin Clipboard
+different keys (for example `Option` + `A`). Or quit the app that holds them. Choosing
+Screenshot from the menu always works.
 
 **Pressing `F1` does nothing, or dims the screen instead.**
 Macs use the top row for brightness and volume by default. Press **`Fn` + `F1`**. If that is a

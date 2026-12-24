@@ -41,15 +41,23 @@ enum DemoWindows {
         let suite = "io.github.hongspell.shotpin.demo"
         UserDefaults().removePersistentDomain(forName: suite)
         let settings = Settings(defaults: UserDefaults(suiteName: suite) ?? .standard)
-        let hosting = NSHostingController(rootView: SettingsView(settings: settings, loginItem: LoginItem()))
+        let tabs = SettingsTabs()
+        let hosting = NSHostingController(
+            rootView: SettingsView(settings: settings, loginItem: LoginItem(), tabs: tabs))
         let settingsWindow = NSWindow(contentViewController: hosting)
         settingsWindow.title = L("settings.windowTitle")
         settingsWindow.styleMask = [.titled, .closable]
         settingsWindow.isReleasedWhenClosed = false
         settingsWindow.center()
         settingsWindow.makeKeyAndOrderFront(nil)
-        try? await Task.sleep(for: .milliseconds(900))
-        report.append("settings=\(await capture(windowID: CGWindowID(settingsWindow.windowNumber), to: output.appendingPathComponent("settings.png")))")
+        HotkeyStatus.shared.refresh()
+        for (tab, file) in [(SettingsTabs.Tab.general, "settings.png"), (.shortcuts, "settings-shortcuts.png")] {
+            tabs.selected = tab
+            try? await Task.sleep(for: .milliseconds(900))
+            let saved = await capture(windowID: CGWindowID(settingsWindow.windowNumber),
+                                      to: output.appendingPathComponent(file))
+            report.append("\(file)=\(saved)")
+        }
         settingsWindow.close()
 
         // The permission guide.
@@ -77,7 +85,13 @@ enum DemoWindows {
                 await store.addScreenshot(CapturedImage(image: image, scale: 2), limit: 50)
             }
         }
+        statusBar.showsConflictWarning = false
         report.append("menu=\(popUpAndCapture(statusBar.menu, to: output.appendingPathComponent("menu.png")))")
+        statusBar.showsConflictWarning = true
+        if !HotkeyStatus.shared.taken.isEmpty {
+            let saved = popUpAndCapture(statusBar.menu, to: output.appendingPathComponent("menu-conflict.png"))
+            report.append("menu-conflict=\(saved)")
+        }
         if let history = statusBar.menu.items.compactMap(\.submenu).first {
             report.append("history=\(popUpAndCapture(history, to: output.appendingPathComponent("menu-history.png")))")
         }

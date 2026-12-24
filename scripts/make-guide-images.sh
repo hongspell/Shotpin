@@ -22,5 +22,7 @@ for LANGUAGE in zh-Hans en; do
   for _ in $(seq 1 60); do [ -f "$OUT/report.txt" ] && break; sleep 1; done
   cat "$OUT/report.txt"; echo
   grep -q '^done$' "$OUT/report.txt" || { echo "capture failed for $LANGUAGE" >&2; exit 1; }
-  cp "$OUT"/{settings,permission,menu,menu-history}.png "docs/images/$LANGUAGE/"
+  cp "$OUT"/{settings,settings-shortcuts,permission,menu,menu-history}.png "docs/images/$LANGUAGE/"
+  # Only produced on a Mac where another app holds one of the shortcuts (Snipaste running, say).
+  [ -f "$OUT/menu-conflict.png" ] && cp "$OUT/menu-conflict.png" "docs/images/$LANGUAGE/"
 done
