@@ -29,6 +29,12 @@ enum DemoWindows {
             report.append("no screen access")
             return
         }
+        // A locked screen has nothing to capture, and every capture would fail one by one.
+        guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
+              !content.displays.isEmpty else {
+            report.append("no display to capture (is the screen locked?)")
+            return
+        }
         NSApp.activate(ignoringOtherApps: true)
 
         // Settings with pristine defaults, so no personal paths or choices show up.
@@ -114,11 +120,18 @@ enum DemoWindows {
     }
 
     private nonisolated static func captureFrontMenu(pid: pid_t, to url: URL) async -> Bool {
-        guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
-              let window = content.windows
+        // The menu window can take a moment to show up in the shareable content.
+        for _ in 0..<20 {
+            if let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
+               let window = content.windows
                 .filter({ $0.owningApplication?.processID == pid && $0.windowLayer > 0 && $0.frame.height > 60 })
-                .max(by: { $0.windowLayer < $1.windowLayer }) else { return false }
-        return await capture(window, to: url)
+                .max(by: { $0.windowLayer < $1.windowLayer }),
+               await capture(window, to: url) {
+                return true
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        return false
     }
 
     private nonisolated static func capture(windowID: CGWindowID, to url: URL) async -> Bool {
@@ -135,11 +148,15 @@ enum DemoWindows {
         configuration.height = Int(filter.contentRect.height * scale)
         configuration.showsCursor = false
         configuration.backgroundColor = .clear
-        guard let image = try? await SCScreenshotManager.captureImage(contentFilter: filter,
-                                                                      configuration: configuration) else {
+        do {
+            let image = try await SCScreenshotManager.captureImage(contentFilter: filter,
+                                                                   configuration: configuration)
+            try FileSaver.savePNG(CapturedImage(image: image, scale: scale), to: url)
+            return true
+        } catch {
+            Log.app.error("Demo capture failed: \(String(describing: error), privacy: .public)")
             return false
         }
-        return (try? FileSaver.savePNG(CapturedImage(image: image, scale: scale), to: url)) != nil
     }
 }
 

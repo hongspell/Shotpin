@@ -3,7 +3,7 @@
 A lightweight macOS tool for screenshots, GIFs and screen recordings, with Snipaste-style
 interaction: one hotkey in, everything doable from the keyboard.
 
-[简体中文](README.zh-CN.md) · [Step-by-step user guide (Chinese)](docs/GUIDE.zh-CN.md)
+[简体中文](README.zh-CN.md) · **[Step-by-step user guide](docs/GUIDE.md)**
 
 ![Annotating a selection](docs/images/annotate.png)
 
