@@ -34,10 +34,9 @@ STRINGS = {
         "1. 点击「打开系统设置」，在「录屏与系统录音」中打开 Shotpin。\n"
         "2. 回到这里点击「重新启动」——权限在重启 Shotpin 后才会生效。"),
     "permission.hotkeyNote": (
-        "Tip: the default hotkeys are F1 (screenshot) and F3 (pin). Macs use the F keys as media keys "
-        "by default, so press Fn+F1, or pick other shortcuts in Settings › Shortcuts.",
-        "提示：默认热键为 F1（截图）和 F3（贴图）。Mac 默认把 F 键用作媒体键，需要按 Fn+F1，"
-        "或者在「设置 › 快捷键」中改成其他组合键。"),
+        "Tip: press ⌥A (Option+A) to take a screenshot and ⌥S to pin the clipboard. "
+        "You can change both in Settings › Shortcuts.",
+        "提示：按 ⌥A（Option+A）截图，按 ⌥S 贴图。两个都可以在「设置 › 快捷键」里更换。"),
     "permission.openSettings": ("Open System Settings", "打开系统设置"),
     "permission.relaunch": ("Relaunch", "重新启动"),
     "tool.rectangle": ("Rectangle", "矩形"),

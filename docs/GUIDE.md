@@ -119,9 +119,8 @@ Click the icon to open this menu:
 **Everything can be done from this menu, with no shortcuts to remember.** The grey text on the
 right of each item is its shortcut; learn those later if you like.
 
-The small line "Press fn + F1" under Screenshot means: the shortcut is `F1`, but Macs use the
-top row for brightness and volume by default, so **hold the `fn` key at the bottom left, then
-press `F1`**.
+In the shortcuts, `⌥` is the **`Option`** key (second to the left of the space bar; some
+keyboards label it `alt`). `⌥A` means: **hold `Option`, then press `A`**.
 
 ## 5. Take a screenshot
 
@@ -130,7 +129,7 @@ press `F1`**.
 Either:
 
 - click the menu bar icon › **Screenshot**, or
-- press **`Fn` + `F1`** (hold the `Fn` key at the bottom left, then press `F1` in the top row).
+- press **`Option` + `A`** (hold `Option`, then press `A`).
 
 The screen freezes and the pointer becomes a crosshair.
 
@@ -240,9 +239,9 @@ or desktops. Handy for keeping a reference in view while you work.
 
 - While taking a screenshot, press **`Command` + `T`**: the area you just captured is pinned
   where it was.
-- Press **`Fn` + `F3`** (or menu › **Pin Clipboard**): whatever is **on the clipboard** gets
+- Press **`Option` + `S`** (or menu › **Pin Clipboard**): whatever is **on the clipboard** gets
   pinned. An image is pinned as it is; text is turned into a picture and pinned. So you can copy
-  an image or some text anywhere, then press `Fn` + `F3`.
+  an image or some text anywhere, then press `Option` + `S`.
 
 **Once it is pinned you can:**
 
@@ -366,14 +365,16 @@ Menu bar icon › **Settings…**
 
 **Shortcuts**
 
-<img src="images/en/settings-shortcuts.png" width="580" alt="The Shortcuts tab, with red warnings under F1 and F3">
+<img src="images/en/settings-shortcuts.png" width="580" alt="The Shortcuts tab">
 
 - **Change a shortcut**: click the box next to an item, then press the new key combination. It
   takes effect at once, with no restart.
 - **Clear it**: click the ✕ in the box. A cleared action can then only be started from the menu.
-- **Red warning**: another app already uses this shortcut, so pressing it never reaches
-  Shotpin and you have to pick different keys (the picture was taken with Snipaste running).
-  Without a conflict there is no red text.
+- **Red warning**: red text under an item means another app already uses that shortcut, so
+  pressing it never reaches Shotpin and you have to pick different keys. Without a conflict
+  there is no red text.
+- **"On this Mac, press fn + F1"**: shown when you choose a top-row key such as `F1`. It means
+  you also have to hold the `fn` key at the bottom left.
 
 **Recording**
 
@@ -392,8 +393,8 @@ Menu bar icon › **Settings…**
 
 | Keys | Action |
 | --- | --- |
-| `Fn` + `F1` | Screenshot |
-| `Fn` + `F3` | Pin the image or text on the clipboard |
+| `Option` + `A` | Screenshot |
+| `Option` + `S` | Pin the image or text on the clipboard |
 | `Option` + `G` | Record a GIF; press again while recording to stop |
 | `Option` + `V` | Record a video; press again while recording to stop |
 
@@ -418,20 +419,21 @@ Key symbols: `⌘` is Command, `⌥` is Option, `⇧` is Shift, `⌃` is Control
 
 ## 13. Troubleshooting
 
-**`Fn` + `F1` does nothing at all, or opens a different screenshot app.**
-Another app has taken `F1`. The usual one is **Snipaste**: it also uses `F1` for screenshots
-and `F3` for pinning, and whoever claimed the key first gets it, so Shotpin never sees the key
-press. Open Shotpin's menu and you will find a warning at the top:
+**A shortcut does nothing at all, or opens a different app.**
+Another app has taken that shortcut. Whoever claimed the keys first gets them, so Shotpin never
+sees the key press. Open Shotpin's menu and you will find a warning at the top (the picture
+shows `F1` and `F3` taken by Snipaste):
 
 <img src="images/en/menu-conflict.png" width="400" alt="The warning at the top of the menu: F1, F3 in use by another app">
 
-Click the warning to go straight to Settings › Shortcuts and give Screenshot and Pin Clipboard
-different keys (for example `Option` + `A`). Or quit the app that holds them. Choosing
-Screenshot from the menu always works.
+Click the warning to go straight to Settings › Shortcuts and pick different keys, or quit the
+app that holds them. Choosing Screenshot from the menu always works.
 
-**Pressing `F1` does nothing, or dims the screen instead.**
-Macs use the top row for brightness and volume by default. Press **`Fn` + `F1`**. If that is a
-nuisance, give Screenshot a different shortcut in Settings › Shortcuts.
+**My screenshot shortcut is still `F1`, not `Option` + `A`.**
+Versions up to 0.3.0 used `F1` for screenshots and `F3` for pinning, and an update keeps the
+shortcuts you already had. To switch to the new defaults, open Settings › Shortcuts, click the
+box and press `Option` + `A` (`Option` + `S` for Pin Clipboard). If you stay with `F1`, hold
+`fn` as well, and do not run Snipaste at the same time: it uses the same two keys.
 
 **I cannot find Shotpin's icon in the menu bar.**
 First make sure it is running: open Applications and double-click Shotpin. If the menu bar is
@@ -452,9 +454,9 @@ line and click `−` below the list to remove it, turn the switch on again, then
 If you upgraded from 0.1.0, the recording shortcuts are still the old
 `Option` + `Shift` + `G` / `V`. Change them in Settings › Shortcuts.
 
-**I can no longer type `©` or `√`.**
-Those characters are normally typed with `Option` + `G` and `Option` + `V`, which the recording
-shortcuts now use. Give recording different shortcuts in Settings › Shortcuts.
+**I can no longer type `å`, `ß`, `©` or `√`.**
+Those characters are normally typed with `Option` + `A`, `S`, `G` and `V`, which Shotpin's
+shortcuts now use. If you need them, give those actions different keys in Settings › Shortcuts.
 
 **My video has no sound.**
 After choosing the area, look at the speaker button in the toolbar. Grey means off: click it so

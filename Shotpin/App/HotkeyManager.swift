@@ -2,8 +2,9 @@ import AppKit
 @preconcurrency import KeyboardShortcuts
 
 extension KeyboardShortcuts.Name {
-    static let captureScreenshot = Self("captureScreenshot", default: .init(.f1))
-    static let pinClipboard = Self("pinClipboard", default: .init(.f3))
+    // Two-key defaults that need no fn and stay clear of Snipaste, which claims F1 and F3.
+    static let captureScreenshot = Self("captureScreenshot", default: .init(.a, modifiers: [.option]))
+    static let pinClipboard = Self("pinClipboard", default: .init(.s, modifiers: [.option]))
     static let recordGIF = Self("recordGIF", default: .init(.g, modifiers: [.option]))
     static let recordVideo = Self("recordVideo", default: .init(.v, modifiers: [.option]))
 }
