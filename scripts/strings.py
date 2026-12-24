@@ -85,9 +85,17 @@ STRINGS = {
         "截图会在 Shotpin 自己的目录里留一份副本，只复制、没保存的也会留；录制只记录保存位置。",
     ),
     "settings.shortcutsNote": (
-        "Macs use the F keys as media keys by default: press Fn+F1, or record another combination. "
-        "Click the ✕ in a field to remove a shortcut.",
-        "Mac 默认把 F 键用作媒体键：请按 Fn+F1，或者录入其他组合键。点击输入框里的 ✕ 可以清空快捷键。"),
+        "To change a shortcut, click its field and press the new keys. Click the ✕ to remove it. "
+        "F keys need fn unless “Use F1, F2, etc. keys as standard function keys” is on in System Settings.",
+        "要更换快捷键：点一下输入框，再按下新的组合键。点 ✕ 可以清空。"
+        "除非在系统设置里打开了「将 F1、F2 等键用作标准功能键」，否则 F 键要同时按住 fn。"),
+    "settings.shortcutTaken": (
+        "Another app (Snipaste, for example) already uses this shortcut, so pressing it never reaches "
+        "Shotpin. Pick different keys here, or quit that app.",
+        "这个快捷键已被别的应用占用（例如 Snipaste），按下去 Shotpin 收不到。请在这里换一组按键，或者退出那个应用。"),
+    "settings.shortcutNeedsFn": ("On this Mac, press %@.", "在这台 Mac 上要按 %@。"),
+    "menu.pressKeys": ("Press %@", "按 %@"),
+    "menu.hotkeyConflict": ("%@ in use by another app. Change…", "%@ 已被别的应用占用，点此更换…"),
     "settings.videoFPS": ("Video frame rate", "视频帧率"),
     "settings.gifFPS": ("GIF frame rate", "GIF 帧率"),
     "settings.gifMaxWidth": ("GIF maximum width: %ld px", "GIF 最大宽度：%ld px"),

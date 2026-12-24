@@ -17,6 +17,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.coordinator.perform(action)
         }
 
+        HotkeyStatus.shared.refresh()
+        if !HotkeyStatus.shared.taken.isEmpty {
+            Log.app.info("Shortcuts held by another app: \(HotkeyStatus.shared.takenDescriptions.joined(separator: " "), privacy: .public)")
+        }
+
         Log.app.info("Launched; screen recording access: \(PermissionManager.hasScreenAccess)")
         if PermissionManager.hasScreenAccess {
             // The first shareable-content query is slow; pay for it now, not on the first hotkey.

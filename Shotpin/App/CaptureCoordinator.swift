@@ -86,8 +86,8 @@ final class CaptureCoordinator: OverlayControllerDelegate {
         pins.closeAll()
     }
 
-    func openSettings() {
-        settingsWindow.show()
+    func openSettings(tab: SettingsTabs.Tab? = nil) {
+        settingsWindow.show(tab: tab)
     }
 
     // MARK: Capture flow

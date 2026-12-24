@@ -13,6 +13,10 @@ extension StatusBarController: NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu !== self.menu else {
+            refreshShortcutHints()
+            return
+        }
         menu.removeAllItems()
         let entries = coordinator.historyEntries()
         guard !entries.isEmpty else {

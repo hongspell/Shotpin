@@ -120,6 +120,23 @@
         }
       }
     },
+    "menu.hotkeyConflict": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in use by another app. Change…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已被别的应用占用，点此更换…"
+          }
+        }
+      }
+    },
     "menu.openRecordingFolder": {
       "extractionState": "manual",
       "localizations": {
@@ -167,6 +184,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "贴图"
+          }
+        }
+      }
+    },
+    "menu.pressKeys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 %@"
           }
         }
       }
@@ -936,6 +970,40 @@
         }
       }
     },
+    "settings.shortcutNeedsFn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this Mac, press %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台 Mac 上要按 %@。"
+          }
+        }
+      }
+    },
+    "settings.shortcutTaken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app (Snipaste, for example) already uses this shortcut, so pressing it never reaches Shotpin. Pick different keys here, or quit that app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个快捷键已被别的应用占用（例如 Snipaste），按下去 Shotpin 收不到。请在这里换一组按键，或者退出那个应用。"
+          }
+        }
+      }
+    },
     "settings.shortcuts": {
       "extractionState": "manual",
       "localizations": {
@@ -959,13 +1027,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macs use the F keys as media keys by default: press Fn+F1, or record another combination. Click the ✕ in a field to remove a shortcut."
+            "value": "To change a shortcut, click its field and press the new keys. Click the ✕ to remove it. F keys need fn unless “Use F1, F2, etc. keys as standard function keys” is on in System Settings."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac 默认把 F 键用作媒体键：请按 Fn+F1，或者录入其他组合键。点击输入框里的 ✕ 可以清空快捷键。"
+            "value": "要更换快捷键：点一下输入框，再按下新的组合键。点 ✕ 可以清空。除非在系统设置里打开了「将 F1、F2 等键用作标准功能键」，否则 F 键要同时按住 fn。"
           }
         }
       }

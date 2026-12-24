@@ -2,20 +2,32 @@ import AppKit
 @preconcurrency import KeyboardShortcuts
 import SwiftUI
 
+/// Which settings tab is showing; kept outside the view so other code can open a given tab.
+@MainActor
+final class SettingsTabs: ObservableObject {
+    enum Tab: Hashable { case general, shortcuts, recording, about }
+    @Published var selected = Tab.general
+}
+
 /// The settings window content. Deliberately free of `@State` so it also builds with the
 /// Command Line Tools toolchain (which lacks SwiftUI's macro plugins).
 struct SettingsView: View {
     @ObservedObject var settings: Settings
     @ObservedObject var loginItem: LoginItem
+    @ObservedObject var hotkeys = HotkeyStatus.shared
+    @ObservedObject var tabs = SettingsTabs()
 
     static let repositoryURL = URL(string: "https://github.com/hongspell/Shotpin")
 
     var body: some View {
-        TabView {
-            general.padding(.horizontal, 16).tabItem { Label(L("settings.general"), systemImage: "gearshape") }
-            shortcuts.padding(.horizontal, 16).tabItem { Label(L("settings.shortcuts"), systemImage: "keyboard") }
-            recording.padding(.horizontal, 16).tabItem { Label(L("settings.recording"), systemImage: "record.circle") }
-            about.tabItem { Label(L("settings.about"), systemImage: "info.circle") }
+        TabView(selection: Binding(get: { tabs.selected }, set: { tabs.selected = $0 })) {
+            general.padding(.horizontal, 16)
+                .tabItem { Label(L("settings.general"), systemImage: "gearshape") }.tag(SettingsTabs.Tab.general)
+            shortcuts.padding(.horizontal, 16)
+                .tabItem { Label(L("settings.shortcuts"), systemImage: "keyboard") }.tag(SettingsTabs.Tab.shortcuts)
+            recording.padding(.horizontal, 16)
+                .tabItem { Label(L("settings.recording"), systemImage: "record.circle") }.tag(SettingsTabs.Tab.recording)
+            about.tabItem { Label(L("settings.about"), systemImage: "info.circle") }.tag(SettingsTabs.Tab.about)
         }
         // Wide enough for the longest English labels; the form clips rather than wraps them.
         .frame(width: 540)
@@ -54,14 +66,30 @@ struct SettingsView: View {
 
     private var shortcuts: some View {
         Form {
-            KeyboardShortcuts.Recorder(L("menu.screenshot"), name: .captureScreenshot)
-            KeyboardShortcuts.Recorder(L("menu.pin"), name: .pinClipboard)
-            KeyboardShortcuts.Recorder(L("menu.recordGIF"), name: .recordGIF)
-            KeyboardShortcuts.Recorder(L("menu.recordVideo"), name: .recordVideo)
+            shortcutRow("menu.screenshot", .captureScreenshot)
+            shortcutRow("menu.pin", .pinClipboard)
+            shortcutRow("menu.recordGIF", .recordGIF)
+            shortcutRow("menu.recordVideo", .recordVideo)
             Text(L("settings.shortcutsNote"))
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// A shortcut recorder, with a line underneath when the shortcut cannot work as shown.
+    @ViewBuilder
+    private func shortcutRow(_ titleKey: String, _ name: KeyboardShortcuts.Name) -> some View {
+        KeyboardShortcuts.Recorder(L(titleKey), name: name)
+        if hotkeys.taken.contains(name.rawValue) {
+            Text(L("settings.shortcutTaken"))
+                .font(.caption)
+                .foregroundColor(.red)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if let keys = hotkeys.fnHints[name.rawValue] {
+            Text(L("settings.shortcutNeedsFn", keys))
+                .font(.caption)
+                .foregroundColor(.secondary)
         }
     }
 

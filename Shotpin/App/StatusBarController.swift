@@ -7,6 +7,11 @@ final class StatusBarController: NSObject {
     private let statusItem: NSStatusItem
     let menu = NSMenu()
     unowned let coordinator: CaptureCoordinator
+    private var shortcutItems: [(name: KeyboardShortcuts.Name, item: NSMenuItem)] = []
+    private let conflictItem = NSMenuItem(title: "", action: #selector(openShortcutSettings), keyEquivalent: "")
+    /// Off only while taking the guide's screenshots on a Mac that happens to have a conflict.
+    var showsConflictWarning = true
+    private let conflictSeparator = NSMenuItem.separator()
 
     init(coordinator: CaptureCoordinator) {
         self.coordinator = coordinator
@@ -37,6 +42,11 @@ final class StatusBarController: NSObject {
     }
 
     private func buildMenu() {
+        menu.delegate = self
+        conflictItem.target = self
+        conflictItem.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)
+        menu.addItem(conflictItem)
+        menu.addItem(conflictSeparator)
         addItem("menu.screenshot", #selector(captureScreenshot), shortcut: .captureScreenshot)
         addItem("menu.pin", #selector(pinClipboard), shortcut: .pinClipboard)
         addItem("menu.recordGIF", #selector(recordGIF), shortcut: .recordGIF)
@@ -57,8 +67,26 @@ final class StatusBarController: NSObject {
         item.target = self
         if let shortcut {
             item.setShortcut(for: shortcut)
+            shortcutItems.append((shortcut, item))
         }
         menu.addItem(item)
+    }
+
+    /// Brings the shortcut hints up to date each time the menu opens: a warning when another app
+    /// holds a shortcut, and the fn key in front of F keys that need it on this Mac.
+    func refreshShortcutHints() {
+        let status = HotkeyStatus.shared
+        status.refresh()
+        let taken = showsConflictWarning ? status.takenDescriptions : []
+        conflictItem.title = L("menu.hotkeyConflict", taken.joined(separator: ", "))
+        conflictItem.isHidden = taken.isEmpty
+        conflictSeparator.isHidden = taken.isEmpty
+        for (name, item) in shortcutItems {
+            // AppKit cannot draw fn in front of an F key equivalent, so spell it out underneath.
+            if #available(macOS 14.4, *) {
+                item.subtitle = status.fnHints[name.rawValue].map { L("menu.pressKeys", $0) }
+            }
+        }
     }
 
     @objc private func captureScreenshot() { coordinator.perform(.screenshot) }
@@ -70,5 +98,6 @@ final class StatusBarController: NSObject {
     @objc private func openRecordingFolder() { coordinator.openSaveFolder(recordings: true) }
     @objc private func closeAllPins() { coordinator.closeAllPins() }
     @objc private func openSettings() { coordinator.openSettings() }
+    @objc private func openShortcutSettings() { coordinator.openSettings(tab: .shortcuts) }
     @objc private func quit() { NSApp.terminate(nil) }
 }
